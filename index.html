@@ -1186,6 +1186,19 @@
     }
     return out;
   }
+  function cleanVoiceNote(segment, cat){
+    var t = " " + normTxt(segment) + " ";
+    t = t.replace(/\d+(?:[.,]\d{1,2})?/g, " ");
+    var drop = ["euros","euro","centimos","con","en","de","del","la","el","los","las","un","una","y","me","he","gastado","gasto","apunta","apuntame"];
+    Object.keys(NUM_WORDS).forEach(function(w){ drop.push(w); });
+    drop.push("mil");
+    drop.forEach(function(w){
+      t = t.replace(new RegExp("\\b" + w + "\\b", "g"), " ");
+    });
+    t = t.replace(/[^a-zñ\s]/g, " ").replace(/\s+/g, " ").trim();
+    if(!t || t === normTxt(cat.name)) return "";
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
   var voiceBtn = $("btn-voice");
   var recognizing = false;
   voiceBtn.addEventListener("click", function(){
@@ -1215,7 +1228,7 @@
         var cat = voiceCategory(it.segment);
         data.expenses.push({
           id: uid(), amount: it.amount, categoryId: cat.id,
-          note: it.segment, date: todayISO(), createdAt: Date.now()
+          note: cleanVoiceNote(it.segment, cat), date: todayISO(), createdAt: Date.now()
         });
         summary.push(eur.format(it.amount) + " " + cat.name);
       });
