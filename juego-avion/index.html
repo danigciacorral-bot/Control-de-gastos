@@ -450,9 +450,10 @@
     if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){
       DeviceOrientationEvent.requestPermission().catch(function(){});
     }
-    reset();playing=true;overlay.classList.add('hidden');
-    requestAnimationFrame(frame);
-  });
+    reset();playing=true;paused=false;overlay.classList.add('hidden');
+  }
+  btn.addEventListener('click',startGame);
+  overlay.addEventListener('pointerdown',startGame);
   reset();
   if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}
 })();
