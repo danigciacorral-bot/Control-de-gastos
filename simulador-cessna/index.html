@@ -1024,7 +1024,7 @@ var wingMat=new PBRMat({map:wingTex(),roughness:0.35,metalness:0.08,envMapIntens
 var plainWhite=new PBRMat({color:0xf6f7f8,roughness:0.35,metalness:0.08,envMapIntensity:0.9});
 var blue=new PBRMat({color:0x1d5fae,roughness:0.3,metalness:0.1,envMapIntensity:1.0});
 var dark=new THREE.MeshPhongMaterial({color:0x22282f});
-var glass=new PBRMat({map:glassTex(),roughness:0.08,metalness:0.9,envMapIntensity:1.6});
+var glass=new PBRMat({color:0x16283a,roughness:0.05,metalness:0.85,envMapIntensity:1.9});
 var cockpitHide=[];
 function box(w,h,d,mat,x,y,z,hideInCockpit){
   var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
@@ -1063,13 +1063,23 @@ box(0.72,0.34,0.08,dark,0,-0.18,-3.74);
 });
 var exhaust=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.07,0.5,8),dark);
 exhaust.rotation.x=Math.PI/2.4;exhaust.position.set(0.28,-0.55,-3.35);plane.add(exhaust);
+/* cabina acristalada continua: parabrisas envolvente + ventanillas, techo blanco */
+var cabinGlass=new THREE.Mesh(new THREE.SphereGeometry(0.62,36,24),glass);
+cabinGlass.scale.set(0.90,0.74,1.82);cabinGlass.position.set(0,0.50,-0.45);
+plane.add(cabinGlass);cockpitHide.push(cabinGlass);
 var cabinTop=new THREE.Mesh(new THREE.SphereGeometry(0.62,32,22),plainWhite);
-cabinTop.scale.set(0.92,0.78,1.85);cabinTop.position.set(0,0.52,-0.45);
+cabinTop.scale.set(0.93,0.42,1.86);cabinTop.position.set(0,0.86,-0.45);
 plane.add(cabinTop);cockpitHide.push(cabinTop);
-var windshield=box(0.92,0.62,0.06,glass,0,0.66,-1.48,true);windshield.rotation.x=-0.42;
+/* montante central del parabrisas y pilares de puerta */
+var post=box(0.05,0.58,0.05,plainWhite,0,0.62,-1.52,true);post.rotation.x=-0.45;
 [-1,1].forEach(function(side){
-  box(0.05,0.5,1.35,glass,side*0.56,0.62,-0.45,true);
-  box(0.05,0.42,0.8,glass,side*0.5,0.6,0.55,true);
+  var pillarF=box(0.05,0.62,0.07,plainWhite,side*0.52,0.58,-1.28,true);
+  pillarF.rotation.x=-0.38;pillarF.rotation.z=side*0.18;
+  box(0.05,0.60,0.08,plainWhite,side*0.565,0.55,0.28,true);
+  var pillarR=box(0.05,0.54,0.08,plainWhite,side*0.52,0.55,1.02,true);
+  pillarR.rotation.x=0.30;
+  /* marco inferior de ventanilla / linea de puerta */
+  box(0.04,0.07,2.35,plainWhite,side*0.57,0.24,-0.18,true);
 });
 /* matrícula EC-DAN legible y no espejada en ambos lados */
 [-1,1].forEach(function(side){
