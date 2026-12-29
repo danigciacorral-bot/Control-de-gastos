@@ -31,7 +31,7 @@
 <button id="fire" type="button" aria-label="Disparar">●</button>
 <div id="overlay">
   <h1>AVIÓN ARCADE</h1>
-  <p id="msg">Inclina el teléfono para pilotar —o arrastra el dedo— y mantén pulsado el botón rojo para disparar. Recoge mejoras: W arma, S escudo, + vida y ★ puntos.</p>
+  <p id="msg">Inclina el teléfono para pilotar —o arrastra el dedo— y mantén pulsado el botón rojo para disparar. Recoge mejoras: arma, escudo, vida y puntos extra.</p>
   <button id="btn" type="button">Jugar</button>
 </div>
 <script>
@@ -348,9 +348,35 @@
       ctx.beginPath();ctx.arc(p.x,p.y,p.r+6+Math.sin(p.phase)*2.5,0,Math.PI*2);ctx.fill();
       ctx.fillStyle='rgba(10,25,50,.85)';
       ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();
-      ctx.font='19px -apple-system,system-ui,sans-serif';
-      ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.fillText(ICONS[p.kind],p.x,p.y+1);
+      ctx.save();ctx.translate(p.x,p.y);
+      if(p.kind==='weapon'){
+        ctx.fillStyle='#ffd60a';
+        [-7,0,7].forEach(function(o){
+          ctx.beginPath();
+          ctx.moveTo(o,-10);ctx.lineTo(o+3,-2);ctx.lineTo(o+3,9);ctx.lineTo(o-3,9);ctx.lineTo(o-3,-2);
+          ctx.closePath();ctx.fill();
+        });
+      }else if(p.kind==='shield'){
+        ctx.strokeStyle='#4cc9f0';ctx.lineWidth=2.6;
+        ctx.beginPath();
+        ctx.moveTo(0,-11);ctx.lineTo(9,-7);ctx.lineTo(9,2);
+        ctx.quadraticCurveTo(9,9,0,12);ctx.quadraticCurveTo(-9,9,-9,2);ctx.lineTo(-9,-7);
+        ctx.closePath();ctx.stroke();
+        ctx.fillStyle='rgba(76,201,240,.25)';ctx.fill();
+      }else if(p.kind==='life'){
+        ctx.fillStyle='#06d6a0';
+        ctx.fillRect(-3,-10,6,20);ctx.fillRect(-10,-3,20,6);
+      }else{
+        ctx.fillStyle='#ffd60a';
+        ctx.beginPath();
+        for(var s=0;s<10;s++){
+          var ang=-Math.PI/2+s*Math.PI/5,rad=s%2?4.6:11;
+          var sx=Math.cos(ang)*rad,sy=Math.sin(ang)*rad;
+          if(s===0)ctx.moveTo(sx,sy);else ctx.lineTo(sx,sy);
+        }
+        ctx.closePath();ctx.fill();
+      }
+      ctx.restore();
       if(hit(p,player)){powerups.splice(q,1);applyPowerup(p);explode(p.x,p.y,'#ffd60a',14);}
     }
 
