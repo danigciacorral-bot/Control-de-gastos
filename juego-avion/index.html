@@ -445,7 +445,7 @@
     this.textContent='Posición restablecida ✓';
     var b=this;setTimeout(function(){b.textContent='Restablecer posición del giroscopio';},1400);
   });
-  btn.addEventListener('click',function(){
+  function startGame(){if(playing)return;
     tiltBase=null;
     if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){
       DeviceOrientationEvent.requestPermission().catch(function(){});
