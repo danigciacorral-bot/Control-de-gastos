@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Juego del avión</title>
+<meta name="theme-color" content="#0b1e3a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Avión arcade">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:#0b1e3a;font-family:-apple-system,system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+  #game{position:fixed;inset:0;width:100%;height:100%;display:block}
+  #hud{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:14px;right:14px;display:flex;justify-content:space-between;font-weight:700;font-size:18px;text-shadow:0 1px 4px rgba(0,0,0,.6);pointer-events:none}
+  #overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(4,12,28,.55);text-align:center;padding:24px}
+  #overlay h1{margin:0;font-size:34px}
+  #overlay p{margin:0;opacity:.9;max-width:320px;line-height:1.45}
+  #btn{border:0;border-radius:999px;padding:16px 34px;font-size:19px;font-weight:800;background:#ffb703;color:#1a1200;cursor:pointer}
+  #btn:active{transform:scale(.97)}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud"><span id="score">0</span><span id="lives">❤️❤️❤️</span></div>
+<div id="overlay">
+  <h1>✈️ Avión arcade</h1>
+  <p id="msg">Mueve el avión con el dedo. Dispara solo: derriba enemigos y esquiva sus balas.</p>
+  <button id="btn" type="button">Jugar</button>
+</div>
+<script>
+(function(){
+  var canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+  var scoreEl=document.getElementById('score'),livesEl=document.getElementById('lives');
+  var overlay=document.getElementById('overlay'),msg=document.getElementById('msg'),btn=document.getElementById('btn');
+  var W=0,H=0,DPR=1;
+  function resize(){
+    DPR=Math.min(window.devicePixelRatio||1,2);
+    W=window.innerWidth;H=window.innerHeight;
+    canvas.width=W*DPR;canvas.height=H*DPR;
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+  }
+  window.addEventListener('resize',resize);resize();
+
+  var player,enemies,bullets,ebullets,stars,score,lives,playing,last,spawnT,shootT,level;
+  var best=parseInt(localStorage.getItem('avion-best')||'0',10);
+
+  function reset(){
+    player={x:W/2,y:H-110,r:20};
+    enemies=[];bullets=[];ebullets=[];
+    stars=[];for(var i=0;i<70;i++)stars.push({x:Math.random()*W,y:Math.random()*H,s:Math.random()*2+0.6,v:40+Math.random()*90});
+    score=0;lives=3;level=1;spawnT=0;shootT=0;last=performance.now();
+    updateHud();
+  }
+  function updateHud(){
+    scoreEl.textContent=score;
+    livesEl.textContent='❤️'.repeat(Math.max(0,lives));
+  }
+  function spawnEnemy(){
+    var fast=Math.random()<0.25;
+    enemies.push({x:30+Math.random()*(W-60),y:-30,r:fast?15:19,
+      vy:(fast?190:120)+level*14,vx:(Math.random()-0.5)*60,
+      hp:fast?1:2,fast:fast,shoot:0.8+Math.random()*1.6});
+  }
+  function moveTo(x,y){
+    player.x=Math.max(24,Math.min(W-24,x));
+    player.y=Math.max(70,Math.min(H-40,y-55));
+  }
+  canvas.addEventListener('pointerdown',function(e){if(playing)moveTo(e.clientX,e.clientY);});
+  canvas.addEventListener('pointermove',function(e){if(playing&&e.buttons)moveTo(e.clientX,e.clientY);});
+  window.addEventListener('keydown',function(e){
+    if(!playing)return;
+    var s=26;
+    if(e.key==='ArrowLeft')moveTo(player.x-s,player.y+55);
+    if(e.key==='ArrowRight')moveTo(player.x+s,player.y+55);
+    if(e.key==='ArrowUp')moveTo(player.x,player.y+55-s);
+    if(e.key==='ArrowDown')moveTo(player.x,player.y+55+s);
+  });
+
+  function drawPlane(x,y,r,color,flip){
+    ctx.save();ctx.translate(x,y);if(flip)ctx.rotate(Math.PI);
+    ctx.fillStyle=color;
+    ctx.beginPath();
+    ctx.moveTo(0,-r);ctx.lineTo(r*0.35,r*0.55);ctx.lineTo(r*1.05,r*0.95);
+    ctx.lineTo(r*0.4,r*0.95);ctx.lineTo(r*0.3,r*0.55);ctx.lineTo(-r*0.3,r*0.55);
+    ctx.lineTo(-r*0.4,r*0.95);ctx.lineTo(-r*1.05,r*0.95);ctx.lineTo(-r*0.35,r*0.55);
+    ctx.closePath();ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.85)';
+    ctx.beginPath();ctx.ellipse(0,-r*0.25,r*0.18,r*0.38,0,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  }
+  function hit(a,b){var dx=a.x-b.x,dy=a.y-b.y,rr=a.r+b.r;return dx*dx+dy*dy<rr*rr;}
+  function gameOver(){
+    playing=false;
+    if(score>best){best=score;localStorage.setItem('avion-best',String(best));}
+    msg.textContent='Fin de la partida. Puntos: '+score+'. Récord: '+best+'.';
+    btn.textContent='Jugar otra vez';
+    overlay.classList.remove('hidden');
+  }
+  function hurt(){
+    lives--;updateHud();
+    ebullets=[];
+    if(lives<=0)gameOver();
+  }
+  function frame(now){
+    if(!playing)return;
+    var dt=Math.min(0.033,(now-last)/1000);last=now;
+    level=1+Math.floor(score/300);
+
+    var grad=ctx.createLinearGradient(0,0,0,H);
+    grad.addColorStop(0,'#0b1e3a');grad.addColorStop(1,'#14508c');
+    ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='rgba(255,255,255,.8)';
+    stars.forEach(function(s){
+      s.y+=s.v*dt;if(s.y>H){s.y=-4;s.x=Math.random()*W;}
+      ctx.fillRect(s.x,s.y,s.s,s.s*3);
+    });
+
+    spawnT-=dt;
+    if(spawnT<=0){spawnEnemy();spawnT=Math.max(0.38,0.95-level*0.07);}
+    shootT-=dt;
+    if(shootT<=0){
+      bullets.push({x:player.x-11,y:player.y-16,r:4,vy:-560});
+      bullets.push({x:player.x+11,y:player.y-16,r:4,vy:-560});
+      shootT=0.17;
+    }
+
+    bullets=bullets.filter(function(b){b.y+=b.vy*dt;return b.y>-12;});
+    ctx.fillStyle='#ffd60a';
+    bullets.forEach(function(b){ctx.beginPath();ctx.ellipse(b.x,b.y,3,8,0,0,Math.PI*2);ctx.fill();});
+
+    enemies=enemies.filter(function(en){
+      en.y+=en.vy*dt;en.x+=en.vx*dt;
+      if(en.x<26||en.x>W-26)en.vx*=-1;
+      en.shoot-=dt;
+      if(en.shoot<=0&&en.y>0&&en.y<H*0.65){
+        ebullets.push({x:en.x,y:en.y+en.r,r:5,vy:270+level*16});
+        en.shoot=1.4+Math.random()*1.8;
+      }
+      return en.y<H+40;
+    });
+
+    for(var i=enemies.length-1;i>=0;i--){
+      var en=enemies[i],dead=false;
+      for(var j=bullets.length-1;j>=0;j--){
+        if(hit(en,bullets[j])){
+          bullets.splice(j,1);en.hp--;
+          if(en.hp<=0){dead=true;score+=en.fast?20:10;updateHud();}
+          break;
+        }
+      }
+      if(dead){enemies.splice(i,1);continue;}
+      if(hit(en,player)){enemies.splice(i,1);hurt();if(!playing)return;}
+    }
+    enemies.forEach(function(en){drawPlane(en.x,en.y,en.r,en.fast?'#ef476f':'#e63946',true);});
+
+    ebullets=ebullets.filter(function(b){b.y+=b.vy*dt;return b.y<H+12;});
+    ctx.fillStyle='#ff8fa3';
+    for(var k=ebullets.length-1;k>=0;k--){
+      var b=ebullets[k];
+      ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();
+      if(hit(b,player)){ebullets.splice(k,1);hurt();if(!playing)return;}
+    }
+
+    drawPlane(player.x,player.y,player.r,'#ffd60a',false);
+    ctx.fillStyle='rgba(255,140,0,.9)';
+    ctx.beginPath();
+    ctx.moveTo(player.x-7,player.y+20);ctx.lineTo(player.x,player.y+34+Math.random()*8);ctx.lineTo(player.x+7,player.y+20);
+    ctx.closePath();ctx.fill();
+
+    requestAnimationFrame(frame);
+  }
+  btn.addEventListener('click',function(){
+    reset();playing=true;overlay.classList.add('hidden');
+    requestAnimationFrame(frame);
+  });
+  reset();
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}
+})();
+</script>
+</body>
+</html>
