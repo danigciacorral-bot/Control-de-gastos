@@ -227,6 +227,45 @@ function makeTex(w,h,draw,opts){
   if(opts.repeat){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(opts.repeat[0],opts.repeat[1]);}
   return t;
 }
+var PBRMat=THREE.MeshStandardMaterial||THREE.MeshPhongMaterial;
+/* HDRI procedural: cielo equirectangular -> PMREM para reflexiones PBR */
+try{
+  if(THREE.PMREMGenerator){
+    var envTex=makeTex(512,256,function(g,w,h){
+      var gr=g.createLinearGradient(0,0,0,h);
+      gr.addColorStop(0,'#2f6fb4');gr.addColorStop(0.45,'#9fc8e8');
+      gr.addColorStop(0.52,'#e8f2f8');gr.addColorStop(0.56,'#7d9b6a');gr.addColorStop(1,'#4c633f');
+      g.fillStyle=gr;g.fillRect(0,0,w,h);
+      var sun=g.createRadialGradient(w*0.72,h*0.30,2,w*0.72,h*0.30,60);
+      sun.addColorStop(0,'rgba(255,252,230,1)');sun.addColorStop(0.15,'rgba(255,240,190,.85)');
+      sun.addColorStop(1,'rgba(255,240,190,0)');
+      g.fillStyle=sun;g.fillRect(0,0,w,h);
+    });
+    envTex.mapping=THREE.EquirectangularReflectionMapping;
+    var pmrem=new THREE.PMREMGenerator(renderer);
+    scene.environment=pmrem.fromEquirectangular(envTex).texture;
+  }
+}catch(e){}
+/* normal map procedural desde ruido (asfalto, tejas, chapa) */
+function normalTex(size,scale,repeat){
+  var c=document.createElement('canvas');c.width=c.height=size;
+  var g=c.getContext('2d'),img=g.createImageData(size,size),hgt=new Float32Array(size*size);
+  for(var i=0;i<size*size;i++)hgt[i]=rnd();
+  for(var y=0;y<size;y++)for(var x=0;x<size;x++){
+    var xl=hgt[y*size+((x+size-1)%size)],xr=hgt[y*size+((x+1)%size)];
+    var yu=hgt[((y+size-1)%size)*size+x],yd=hgt[((y+1)%size)*size+x];
+    var nx=(xl-xr)*scale,ny=(yd-yu)*scale,nz=1,len=Math.sqrt(nx*nx+ny*ny+nz*nz);
+    var o=(y*size+x)*4;
+    img.data[o]=((nx/len)*0.5+0.5)*255;img.data[o+1]=((ny/len)*0.5+0.5)*255;
+    img.data[o+2]=((nz/len)*0.5+0.5)*255;img.data[o+3]=255;
+  }
+  g.putImageData(img,0,0);
+  var t=new THREE.CanvasTexture(c);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  if(repeat)t.repeat.set(repeat[0],repeat[1]);
+  return t;
+}
+var asphaltNorm=normalTex(256,2.2,[6,60]),roofNorm=normalTex(256,3.0,[3,3]),metalNorm=normalTex(256,1.2,[4,2]);
 function speckle(g,w,h,n,colors,rMin,rMax){
   for(var i=0;i<n;i++){
     g.fillStyle=colors[(rnd()*colors.length)|0];
@@ -430,7 +469,7 @@ function waterNormalTex(){
 }
 var waterNorm=waterNormalTex();
 var water=new THREE.Mesh(new THREE.PlaneGeometry(16000,16000),
-  new THREE.MeshPhongMaterial({color:0x14608f,shininess:180,specular:0xbfe4ff,
+  new PBRMat({color:0x14608f,roughness:0.12,metalness:0.05,envMapIntensity:1.2,
     normalMap:waterNorm,normalScale:new THREE.Vector2(0.55,0.55),transparent:true,opacity:0.94}));
 water.rotation.x=-Math.PI/2;water.position.y=0.4;scene.add(water);
 
@@ -495,7 +534,7 @@ function addRunway(cx,cz,len,wid,rotY,labelA,labelB){
   shoulder.rotation.x=-Math.PI/2;shoulder.rotation.z=rotY;
   shoulder.position.set(cx,4.22,cz);shoulder.receiveShadow=true;scene.add(shoulder);
   var m=new THREE.Mesh(new THREE.PlaneGeometry(wid,len),
-    new THREE.MeshLambertMaterial({map:runwayTex(labelA,labelB),polygonOffset:true,polygonOffsetFactor:-2}));
+    new PBRMat({map:runwayTex(labelA,labelB),roughness:0.94,metalness:0,normalMap:asphaltNorm,normalScale:new THREE.Vector2(0.35,0.35),polygonOffset:true,polygonOffsetFactor:-2}));
   m.rotation.x=-Math.PI/2;m.rotation.z=rotY;
   m.position.set(cx,4.25,cz);m.receiveShadow=true;scene.add(m);
   return {cx:cx,cz:cz,len:len,wid:wid,rotY:rotY,y:4.25};
@@ -596,7 +635,7 @@ function towerTex(){
     }
   },{repeat:[2,1]});
 }
-var hangarMat=new THREE.MeshLambertMaterial({map:hangarTex()});
+var hangarMat=new PBRMat({map:hangarTex(),roughness:0.55,metalness:0.45,envMapIntensity:0.7,normalMap:metalNorm,normalScale:new THREE.Vector2(0.5,0.5)});
 var roofDarkMat=new THREE.MeshLambertMaterial({color:0x5a6672});
 [[-30,312,0xffffff],[95,312,0xdfe8f2]].forEach(function(cfg){
   var hangar=new THREE.Mesh(new THREE.BoxGeometry(56,14,34),hangarMat);
@@ -760,10 +799,10 @@ function townToWorld(lx,lz){
     if(!items.length)return;
     var tex=atlas.clone();tex.needsUpdate=true;
     tex.repeat.set(0.5,0.5);tex.offset.set((v%2)*0.5,Math.floor(v/2)*0.5);
-    instanced(houseGeo,new THREE.MeshLambertMaterial({map:tex}),items);
+    instanced(houseGeo,new PBRMat({map:tex,roughness:0.9,metalness:0}),items);
   });
   instanced(new THREE.ConeGeometry(1,1,4),
-    new THREE.MeshLambertMaterial({map:roofTex()}),roofs);
+    new PBRMat({map:roofTex(),roughness:0.85,metalness:0,normalMap:roofNorm,normalScale:new THREE.Vector2(0.6,0.6)}),roofs);
   instanced(new THREE.BoxGeometry(1.1,2.6,1.1),
     new THREE.MeshLambertMaterial({color:0x9a6a55}),chimneys);
   /* iglesia con torre y reloj: referencia visual */
@@ -773,7 +812,7 @@ function townToWorld(lx,lz){
     new THREE.MeshLambertMaterial({color:0xe8dcc4}));
   nave.position.y=5.5;church.add(nave);
   var naveRoof=new THREE.Mesh(new THREE.ConeGeometry(12,6,4),
-    new THREE.MeshLambertMaterial({map:roofTex()}));
+    new PBRMat({map:roofTex(),roughness:0.85,metalness:0,normalMap:roofNorm,normalScale:new THREE.Vector2(0.6,0.6)}));
   naveRoof.rotation.y=Math.PI/4;naveRoof.scale.set(0.75,1,1.55);
   naveRoof.position.y=14;church.add(naveRoof);
   var bell=new THREE.Mesh(new THREE.BoxGeometry(7,26,7),
@@ -972,12 +1011,12 @@ function registrationTex(text){
     g.fillText(text,w/2,h/2);
   });
 }
-var white=new THREE.MeshPhongMaterial({map:fuselageTex(),shininess:60});
-var wingMat=new THREE.MeshPhongMaterial({map:wingTex(),shininess:60});
-var plainWhite=new THREE.MeshPhongMaterial({color:0xf6f7f8,shininess:60});
-var blue=new THREE.MeshPhongMaterial({color:0x1d5fae,shininess:60});
+var white=new PBRMat({map:fuselageTex(),roughness:0.32,metalness:0.08,envMapIntensity:0.9});
+var wingMat=new PBRMat({map:wingTex(),roughness:0.35,metalness:0.08,envMapIntensity:0.9});
+var plainWhite=new PBRMat({color:0xf6f7f8,roughness:0.35,metalness:0.08,envMapIntensity:0.9});
+var blue=new PBRMat({color:0x1d5fae,roughness:0.3,metalness:0.1,envMapIntensity:1.0});
 var dark=new THREE.MeshPhongMaterial({color:0x22282f});
-var glass=new THREE.MeshPhongMaterial({map:glassTex(),shininess:140});
+var glass=new PBRMat({map:glassTex(),roughness:0.08,metalness:0.9,envMapIntensity:1.6});
 var cockpitHide=[];
 function box(w,h,d,mat,x,y,z,hideInCockpit){
   var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
