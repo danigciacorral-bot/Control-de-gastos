@@ -40,10 +40,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#87b7dd;font-family:-a
 #trim button.on{background:#1d5fae}
 #trimTrack{position:relative;width:8px;height:44px;margin:5px auto 0;border-radius:4px;background:rgba(255,255,255,.28)}
 #trimMark{position:absolute;left:-4px;width:16px;height:5px;border-radius:3px;background:#ffd60a;top:20px}
-#pedals{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 64px);z-index:6;display:flex;gap:14px}
-#pedals button{width:80px;height:56px;border-radius:11px;border:2px solid rgba(255,255,255,.4);background:rgba(5,15,30,.5);color:#fff;font-weight:900;font-size:13px}
+#pedals{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 8px);z-index:6;display:flex;gap:10px}
+#pedals button{width:68px;height:48px;border-radius:11px;border:2px solid rgba(255,255,255,.4);background:rgba(5,15,30,.5);color:#fff;font-weight:900;font-size:13px}
 #pedals button.on{background:#1d5fae}
-#brakeBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 6px);z-index:6;width:104px;height:52px;border:2px solid rgba(255,255,255,.45);background:rgba(5,15,30,.58);color:#fff;border-radius:12px;font-size:13px;font-weight:900;letter-spacing:1px}
+#brakeBtn{position:fixed;left:calc(50% + 86px);transform:none;bottom:calc(env(safe-area-inset-bottom) + 8px);z-index:6;width:92px;height:48px;border:2px solid rgba(255,255,255,.45);background:rgba(5,15,30,.58);color:#fff;border-radius:12px;font-size:13px;font-weight:900;letter-spacing:1px}
 #brakeBtn.on{background:#8a5a00;border-color:#ffd60a}
 #brakeBtn.park{background:#c1121f;border-color:#ffb3ba}
 #throttleZone{position:fixed;right:calc(env(safe-area-inset-right) + 12px);bottom:calc(env(safe-area-inset-bottom) + 10px);width:66px;height:220px;z-index:6;text-align:center}
@@ -98,16 +98,16 @@ html,body{margin:0;height:100%;overflow:hidden;background:#87b7dd;font-family:-a
 /* QA fix: cabina despejada + interfaz ligera en vuelo */
 #msg{transition:opacity .45s ease;font-size:12px;padding:5px 11px}
 #msg.msgHidden{opacity:0;pointer-events:none}
-#trim{left:calc(env(safe-area-inset-left) + 250px);width:48px;opacity:.88}
+#trim{left:calc(env(safe-area-inset-left) + 10px);bottom:calc(env(safe-area-inset-bottom) + 196px);width:48px;opacity:.88}
 #trim button{width:46px;height:44px;background:rgba(5,15,30,.48)}
 #trimTrack{height:32px}
 #pedals,#brakeBtn{transition:opacity .35s ease,transform .35s ease,bottom .35s ease,left .35s ease}
-body.airborne #brakeBtn{opacity:0;pointer-events:none;transform:translateX(-50%) scale(.55)}
+body.airborne #brakeBtn{opacity:0;pointer-events:none;transform:scale(.55)}
 body.airborne #pedals{opacity:.42;transform:translateX(-50%) scale(.72);transform-origin:50% 100%}
-body.cockpit #pedals{bottom:calc(env(safe-area-inset-bottom) + 30vh + 10px);gap:10px}
-body.cockpit #trim{bottom:calc(env(safe-area-inset-bottom) + 30vh + 16px)}
+body.cockpit #pedals{bottom:calc(env(safe-area-inset-bottom) + 30vh + 8px);width:52%;justify-content:space-between}
+body.cockpit #trim{bottom:calc(env(safe-area-inset-bottom) + 30vh + 16px);left:calc(env(safe-area-inset-left) + 10px)}
 body.cockpit #pedals button{width:72px;height:48px;background:rgba(5,15,30,.42);font-size:12px}
-body.cockpit #brakeBtn{left:calc(50% + 92px);transform:none;bottom:calc(env(safe-area-inset-bottom) + 30vh + 10px);width:92px;height:48px;background:rgba(5,15,30,.42)}
+body.cockpit #brakeBtn{left:calc(50% - 46px);transform:none;bottom:calc(env(safe-area-inset-bottom) + 30vh + 8px);width:92px;height:48px;background:rgba(5,15,30,.42)}
 body.cockpit.airborne #brakeBtn{opacity:0;pointer-events:none;transform:scale(.55)}
 body.cockpit.airborne #pedals{transform:translateX(-50%) scale(.72)}
 #cockpit .frame{background:linear-gradient(112deg,transparent 0 4.5%,rgba(18,24,32,.92) 4.8% 6.2%,transparent 6.5%),linear-gradient(-112deg,transparent 0 4.5%,rgba(18,24,32,.92) 4.8% 6.2%,transparent 6.5%),linear-gradient(180deg,rgba(18,24,32,.92) 0 3.5%,transparent 5.5%)}
@@ -206,7 +206,7 @@ var scene=new THREE.Scene();
 scene.fog=new THREE.Fog(0xc7dcea,1100,6800);
 var camera=new THREE.PerspectiveCamera(62,W()/H(),0.1,16000);
 var renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-var quality={dpr:Math.min(devicePixelRatio||1,1.6),level:0,ema:16.7,cool:1500};
+var quality={dpr:Math.min(devicePixelRatio||1,1.35),level:0,ema:16.7,cool:800};
 renderer.setPixelRatio(quality.dpr);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputEncoding=THREE.sRGBEncoding;
@@ -274,11 +274,11 @@ function adaptQuality(dtMs){
   if(quality.cool>0)return;
   if(quality.ema>24&&quality.level<3){
     quality.level++;quality.cool=2500;
-    quality.dpr=[Math.min(devicePixelRatio||1,1.6),1.4,1.2,1.0][quality.level];
+    quality.dpr=[Math.min(devicePixelRatio||1,1.35),1.2,1.1,1.0][quality.level];
     applyQuality();
   }else if(quality.ema<13.5&&quality.level>0){
     quality.level--;quality.cool=8000;
-    quality.dpr=[Math.min(devicePixelRatio||1,1.6),1.4,1.2,1.0][quality.level];
+    quality.dpr=[Math.min(devicePixelRatio||1,1.35),1.2,1.1,1.0][quality.level];
     applyQuality();
   }
 }
@@ -1634,7 +1634,7 @@ function stepPhysics(dt){
     var t=st.time;
     st.windEff.x+=Math.sin(t*0.7)*Math.cos(t*0.23)*gustAmp*0.55;
     st.windEff.z+=Math.sin(t*0.53+1.7)*gustAmp*0.45;
-    if(!st.onGround)st.windEff.y=Math.sin(t*0.9+0.6)*Math.sin(t*0.31)*gustAmp*0.28;
+    if(!st.onGround)st.windEff.y=Math.sin(t*0.9+0.6)*Math.sin(t*0.31)*gustAmp*0.14;
   }
   var altM=Math.max(0,st.pos.y-4.25);
   var rho=st.rhoOverride||1.225*Math.exp(-altM/8500),sigma=rho/1.225;
@@ -1884,8 +1884,8 @@ function render(dt){
   sun.position.set(sx,sy,sz);
   sun.target.position.set(st.x,st.y,st.z);
   updateVisuals(dt);
-  var shakeAmp=st.shake*0.045;
-  var shakeX=Math.sin(visualTime*71)*shakeAmp,shakeY=Math.cos(visualTime*83)*shakeAmp;
+  var shakeAmp=st.shake*0.022;
+  var shakeX=Math.sin(visualTime*43)*shakeAmp,shakeY=Math.cos(visualTime*51)*shakeAmp;
   if(view==='outside'){
     plane.visible=true;
     setCockpitVisibility(false);
@@ -1895,12 +1895,12 @@ function render(dt){
       st.y+Math.sin(camPitch)*camDist+2,
       st.z+Math.cos(cy)*Math.cos(camPitch)*camDist);
     if(!camPos)camPos=_want.clone();
-    camPos.lerp(_want,Math.min(1,dt*7));
+    camPos.lerp(_want,1-Math.exp(-dt*6));
     camera.position.copy(camPos);
     camera.position.x+=shakeX;camera.position.y+=shakeY;
     _wantLook.set(st.x,st.y+1.2,st.z);
     if(!camLook)camLook=_wantLook.clone();
-    camLook.lerp(_wantLook,Math.min(1,dt*10));
+    camLook.lerp(_wantLook,1-Math.exp(-dt*9));
     camera.lookAt(camLook);
   }else{
     camPos=null;camLook=null;
