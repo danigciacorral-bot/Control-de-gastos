@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0a1626">
 <title>Simulador de vuelo</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#87b7dd;font-family:-apple-system,system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -39,6 +39,16 @@ body:not(.showMore) #trim,body:not(.showMore) #pedals,body:not(.showMore) #brake
 #yokeZone{opacity:.88}
 #flaps{opacity:.9}
 #flaps button{width:48px;padding:6px 0;font-size:13px}
+#resetBtn{left:calc(env(safe-area-inset-left) + 12px)!important;top:calc(env(safe-area-inset-top) + 8px)!important}
+#menuBtn{top:calc(env(safe-area-inset-top) + 50px)!important}
+#hud{left:50%!important;transform:translateX(-50%)}
+#viewBtn{top:calc(env(safe-area-inset-top) + 8px)!important}
+#soundBtn{top:calc(env(safe-area-inset-top) + 50px)!important}
+#flaps{right:calc(env(safe-area-inset-right) + 96px)!important;bottom:calc(env(safe-area-inset-bottom) + 16px)!important}
+#throttleZone{right:calc(env(safe-area-inset-right) + 18px)!important}
+#trim{bottom:calc(env(safe-area-inset-bottom) + 214px)!important}
+#brakeBtn{bottom:calc(env(safe-area-inset-bottom) + 214px)!important}
+#pedals{bottom:calc(env(safe-area-inset-bottom) + 214px)!important}
 /* gases */
 #throttleZone{position:fixed;right:calc(env(safe-area-inset-right) + 22px);bottom:calc(env(safe-area-inset-bottom) + 18px);width:64px;height:196px;z-index:6;text-align:center}
 #throttleTrack{position:relative;width:22px;height:158px;margin:0 auto;border-radius:11px;background:linear-gradient(180deg,#e63946,#222 55%);border:2px solid rgba(255,255,255,.5)}
@@ -550,7 +560,7 @@ function step(dt){
   var floorY=ground+1.7;
   if(st.y<=floorY){
     if(!st.onGround&&st.airT>1.2){
-      var hard=st.vs<-5.2||Math.abs(st.roll)>0.65||(kt>105&&st.vs<-2);
+      var hard=st.vs<-7.6||Math.abs(st.roll)>0.85||(kt>122&&st.vs<-3);
       if(hard){
         st.crashed=true;st.y=floorY;st.speed=0;
         showMsg('Aterrizaje demasiado duro 💥 Pulsa ↺ Pista');
