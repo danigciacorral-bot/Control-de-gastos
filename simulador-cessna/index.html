@@ -22,6 +22,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#87b7dd;font-family:-a
 #yokeZone{position:fixed;left:calc(env(safe-area-inset-left) + 18px);bottom:calc(env(safe-area-inset-bottom) + 16px);width:228px;height:196px;z-index:6}
 #yoke{position:absolute;left:50%;top:50%;width:128px;height:104px;margin:-52px 0 0 -64px;filter:drop-shadow(0 8px 14px rgba(0,0,0,.45))}
 #yokeLabel{position:absolute;left:0;right:0;bottom:-4px;text-align:center;font-size:11px;font-weight:800;letter-spacing:2px;text-shadow:0 1px 4px #000}
+#brakeBtn{position:fixed;left:calc(env(safe-area-inset-left) + 262px);bottom:calc(env(safe-area-inset-bottom) + 22px);z-index:6;border:2px solid rgba(255,255,255,.45);background:rgba(5,15,30,.65);color:#fff;border-radius:14px;padding:16px 14px;font-size:14px;font-weight:900;letter-spacing:1px}
+#brakeBtn.on{background:#c1121f;border-color:#ffb3ba}
 /* gases */
 #throttleZone{position:fixed;right:calc(env(safe-area-inset-right) + 22px);bottom:calc(env(safe-area-inset-bottom) + 18px);width:64px;height:196px;z-index:6;text-align:center}
 #throttleTrack{position:relative;width:22px;height:158px;margin:0 auto;border-radius:11px;background:linear-gradient(180deg,#e63946,#222 55%);border:2px solid rgba(255,255,255,.5)}
@@ -92,6 +94,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#87b7dd;font-family:-a
   <div id="yokeLabel">MANDO</div>
 </div>
 
+<button id="brakeBtn" type="button">FRENO<br>DE MANO</button>
 <div id="flaps">
   <div class="lab">FLAPS</div>
   <button data-f="0" class="on" type="button">0°</button>
@@ -308,8 +311,8 @@ scene.add(wind);
 var st={};
 function reset(){
   st={x:-300,y:runways[0].y+1.7,z:420,heading:Math.PI/2,pitch:0,roll:0,
-      speed:0,vs:0,throttle:0,flaps:0,onGround:true,crashed:false,airT:0,gamma:0,stallSide:1};
-  setThrottle(0);setFlaps(0);
+      speed:0,vs:0,throttle:0,flaps:0,onGround:true,crashed:false,airT:0,gamma:0,stallSide:1,brake:false};
+  setThrottle(0);setFlaps(0);setBrake(false);
   showMsg('Gases a fondo y a 50 kt tira del mando hacia ti');
 }
 var msgEl=document.getElementById('msg'),msgT=0;
@@ -369,6 +372,16 @@ viewBtn.addEventListener('click',function(){
   document.getElementById('cockpit').style.display=(view==='inside')?'block':'none';
 });
 document.getElementById('resetBtn').addEventListener('click',reset);
+var brakeBtn=document.getElementById('brakeBtn');
+function setBrake(v){
+  st.brake=!!v;
+  brakeBtn.classList.toggle('on',st.brake);
+  brakeBtn.innerHTML=st.brake?'FRENO<br>PUESTO':'FRENO<br>DE MANO';
+}
+brakeBtn.addEventListener('click',function(){
+  setBrake(!st.brake);
+  showMsg(st.brake?'Freno de mano puesto':'Freno de mano quitado');
+});
 /* órbita exterior arrastrando */
 var orbitId=null,lastOX=0,lastOY=0;
 renderer.domElement.addEventListener('pointerdown',function(e){
@@ -405,7 +418,13 @@ function step(dt){
   var drag=0.00030*st.speed*st.speed+flapDrag*0.010*st.speed+(st.onGround?0.55:0)+(!st.onGround?Math.abs(Math.tan(st.roll))*0.35:0);
   var gravAlong=-9.81*Math.sin(st.pitch);
   st.speed=Math.max(0,st.speed+(thrust-drag+gravAlong)*dt);
-  if(st.onGround&&st.throttle<0.05)st.speed=Math.max(0,st.speed-3.2*dt);
+  if(st.onGround){
+    var rolling=0.55+st.speed*0.012;               /* fricción de rodadura */
+    if(st.brake)rolling+=4.6;                       /* freno de mano */
+    if(st.throttle<0.05)rolling+=1.1;               /* motor al ralentí */
+    st.speed=Math.max(0,st.speed-rolling*dt);
+    if(st.brake&&st.speed<0.4)st.speed=0;
+  }
   var kt=st.speed/KT;
   var stallKt=44-flapLift;
   var authority=Math.min(1,Math.max(0.12,(kt-14)/34));
