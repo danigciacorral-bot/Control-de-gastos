@@ -40,6 +40,12 @@
   <p id="msg">Inclina el teléfono para pilotar —o arrastra el dedo— y mantén pulsado el botón rojo para disparar. Recoge mejoras: arma, escudo, vida y puntos extra.</p>
   <button id="btn" type="button">Jugar</button>
 </div>
+<div id="pauseMenu" class="hidden">
+  <h2>PAUSA</h2>
+  <button id="gyroToggle" type="button">Giroscopio: activado</button>
+  <button id="gyroReset" type="button">Restablecer posición del giroscopio</button>
+  <button id="resumeBtn" class="main" type="button">Seguir jugando</button>
+</div>
 <script>
 (function(){
   var canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
@@ -458,11 +464,5 @@
   if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}
 })();
 </script>
-<div id="pauseMenu" class="hidden">
-  <h2>PAUSA</h2>
-  <button id="gyroToggle" type="button">Giroscopio: activado</button>
-  <button id="gyroReset" type="button">Restablecer posición del giroscopio</button>
-  <button id="resumeBtn" class="main" type="button">Seguir jugando</button>
-</div>
 </body>
 </html>
