@@ -157,7 +157,8 @@ for(var i=0;i<pos.count;i++){
   else if(h<55)tmp.copy(cGrass).lerp(cForest,Math.min(1,h/55));
   else if(h<150)tmp.copy(cForest).lerp(cRock,(h-55)/95);
   else tmp.copy(cRock).lerp(cSnow,Math.min(1,(h-150)/80));
-  colors.push(tmp.r,tmp.g,tmp.b);
+  var n=0.92+0.16*Math.abs(Math.sin(x*0.021+z*0.017)*Math.cos(z*0.013-x*0.009));
+  colors.push(tmp.r*n,tmp.g*n,tmp.b*n);
 }
 tg.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
 tg.computeVertexNormals();
@@ -292,6 +293,16 @@ var disc=new THREE.Mesh(new THREE.CircleGeometry(1.12,28),
 disc.position.z=0.03;prop.add(disc);
 prop.position.set(0,0.02,-3.86);plane.add(prop);
 scene.add(plane);
+var windGeo=new THREE.BufferGeometry();
+var windPos=new Float32Array(420*3);
+for(var wi=0;wi<420;wi++){
+  windPos[wi*3]=(Math.random()-0.5)*260;
+  windPos[wi*3+1]=(Math.random()-0.5)*120;
+  windPos[wi*3+2]=(Math.random()-0.5)*260;
+}
+windGeo.setAttribute('position',new THREE.BufferAttribute(windPos,3));
+var wind=new THREE.Points(windGeo,new THREE.PointsMaterial({color:0xffffff,size:1.15,transparent:true,opacity:0.55}));
+scene.add(wind);
 
 /* ---------- estado de vuelo ---------- */
 var st={};
@@ -429,7 +440,6 @@ function step(dt){
       targetGamma=-0.55;
       st.pitch+=(-0.5-st.pitch)*Math.min(1,dt*0.9);
       st.roll+=st.stallSide*0.55*dt;
-      if(kt>10)showMsg('¡PÉRDIDA! Empuja el mando y gases a fondo');
     }else if(Math.random()<dt*0.2){
       st.stallSide=Math.random()<0.5?-1:1;
     }
@@ -499,6 +509,19 @@ function render(dt){
     camera.rotation.x=st.pitch;
     camera.rotation.z=-st.roll;
   }
+  wind.position.set(st.x,st.y,st.z);
+  var wp=windGeo.attributes.position;
+  var flow=st.speed*dt*2.2;
+  for(var wi2=0;wi2<420;wi2++){
+    var wz=wp.getZ(wi2)+flow;
+    if(wz>130)wz-=260;
+    wp.setZ(wi2,wz);
+  }
+  wp.needsUpdate=true;
+  wind.rotation.y=-st.heading;
+  wind.material.opacity=Math.min(0.75,st.speed/70);
+  var targetFov=62+Math.min(16,st.speed*0.22);
+  if(Math.abs(camera.fov-targetFov)>0.05){camera.fov+=(targetFov-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix();}
   var kt=Math.round(st.speed/KT);
   var ft=Math.max(0,Math.round((st.y-4.25)*3.281));
   var hdg=Math.round(((st.heading*180/Math.PI)%360+360)%360);
