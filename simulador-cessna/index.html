@@ -86,6 +86,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#87b7dd;font-family:-a
   body{position:absolute;top:0;left:100vw;width:100vh;height:100vw;
     transform:rotate(90deg);transform-origin:top left;overflow:hidden}
   .inst{width:15.5vw;height:15.5vw}
+  #resetBtn{left:56px;top:14px}
 }
 
 /* cabina detallada */
@@ -1098,16 +1099,16 @@ var wheelRefs=[],noseWheelPivot=null;
   var tip=new THREE.Mesh(new THREE.SphereGeometry(0.5,24,14),blue);
   tip.scale.set(0.55,0.13,1.05);tip.position.set(side*5.05,1.37,-0.57);
   tip.rotation.z=side*0.045;tip.castShadow=true;plane.add(tip);
-  var strut=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,2.75,6),plainWhite);
-  strut.position.set(side*1.6,0.52,-0.57);strut.rotation.z=side*1.08;plane.add(strut);
-  var leg=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.9,6),dark);
+  var strut=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,2.45,10),plainWhite);
+  strut.position.set(side*1.42,0.38,-0.57);strut.rotation.z=-side*0.82;plane.add(strut);
+  var leg=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,0.95,10),plainWhite);
   leg.position.set(side*0.82,-0.92,0.18);leg.rotation.z=side*0.32;plane.add(leg);
   cockpitHide.push(leg);
   var fairing=new THREE.Mesh(new THREE.SphereGeometry(0.42,12,10),plainWhite);
-  fairing.scale.set(0.36,0.78,1.25);fairing.position.set(side*0.98,-1.30,0.18);plane.add(fairing);
+  fairing.scale.set(0.32,0.68,1.1);fairing.position.set(side*0.92,-1.32,0.18);plane.add(fairing);
   cockpitHide.push(fairing);
   var wheelPivot=new THREE.Group();
-  wheelPivot.position.set(side*0.98,-1.42,0.18);plane.add(wheelPivot);
+  wheelPivot.position.set(side*0.92,-1.42,0.18);plane.add(wheelPivot);
   var wheel=new THREE.Mesh(new THREE.CylinderGeometry(0.33,0.33,0.2,16),dark);
   wheel.rotation.z=Math.PI/2;wheelPivot.add(wheel);
   cockpitHide.push(wheel);wheelRefs.push(wheelPivot);
@@ -1941,7 +1942,7 @@ function updateVisuals(dt){
   /* hélice: disco gana opacidad con gases, palas se desvanecen */
   var rpm01=st.rpm/2550;
   prop.rotation.z-=dt*(st.rpm/60)*Math.PI*2*0.22;
-  propDisc.material.opacity=0.10+0.55*rpm01;
+  propDisc.material.opacity=0.05+0.28*rpm01;
   bladeMat.opacity=1-rpm01*0.75;
   bladeTipA.material.opacity=1-rpm01*0.6;
   bladeTipB.material.opacity=1-rpm01*0.6;
