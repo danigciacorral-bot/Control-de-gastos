@@ -33,11 +33,23 @@ html,body{margin:0;height:100%;overflow:hidden;background:#87b7dd;font-family:-a
 #flaps button{display:block;width:58px;padding:8px 0;margin-top:5px;border-radius:9px;border:1px solid rgba(255,255,255,.4);background:rgba(5,15,30,.6);color:#fff;font-weight:800}
 #flaps button.on{background:#e8b84b;color:#1c2530}
 /* panel cabina */
-#cockpit{position:fixed;left:0;right:0;bottom:0;height:118px;z-index:4;pointer-events:none;display:none;
- background:linear-gradient(180deg,rgba(20,26,34,0) 0,rgba(20,26,34,.92) 34%,#141a22 100%)}
-#cockpit .panel{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:14px}
-.gauge{width:74px;height:74px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#2b3644,#0b1017 70%);border:3px solid #5b6b7c;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:ui-monospace,Menlo,monospace}
-.gauge b{font-size:19px}.gauge span{font-size:9px;letter-spacing:1px;opacity:.85}
+#cockpit{position:fixed;inset:0;z-index:4;pointer-events:none;display:none}
+#cockpit .frame{position:absolute;inset:0;
+ background:
+  linear-gradient(112deg,transparent 0 6%,rgba(18,24,32,.96) 6.4% 9%,transparent 9.4%),
+  linear-gradient(-112deg,transparent 0 6%,rgba(18,24,32,.96) 6.4% 9%,transparent 9.4%),
+  linear-gradient(180deg,rgba(18,24,32,.96) 0 7%,transparent 9%)}
+#cockpit .glareshield{position:absolute;left:-4%;right:-4%;bottom:31%;height:34px;background:#12181f;border-radius:50% 50% 0 0/100% 100% 0 0;box-shadow:0 -4px 18px rgba(0,0,0,.45)}
+#cockpit .panel{position:absolute;left:0;right:0;bottom:0;height:33%;background:linear-gradient(180deg,#39424d,#232b34 18%,#171e26);border-top:3px solid #12181f;display:flex;align-items:center;justify-content:center;gap:3.2vw;padding:0 190px}
+.inst{width:17vh;height:17vh;max-width:118px;max-height:118px;border-radius:50%;background:radial-gradient(circle at 40% 32%,#2e3946,#090d12 72%);border:4px solid #596674;position:relative;color:#fff;font-family:ui-monospace,Menlo,monospace;flex:none}
+.inst .lab{position:absolute;left:0;right:0;bottom:15%;text-align:center;font-size:9px;letter-spacing:1px;opacity:.9}
+.inst .val{position:absolute;left:0;right:0;top:17%;text-align:center;font-size:16px;font-weight:800}
+.inst .needle{position:absolute;left:50%;top:50%;width:3px;height:42%;margin-left:-1.5px;background:#ffd60a;transform-origin:50% 0;border-radius:2px}
+.inst .hub{position:absolute;left:50%;top:50%;width:11px;height:11px;margin:-5.5px;border-radius:50%;background:#d7dee6}
+#aiBall{position:absolute;inset:9%;border-radius:50%;overflow:hidden;background:linear-gradient(180deg,#3d8fd1 50%,#8a5a33 50%)}
+#aiBall .horizon{position:absolute;left:8%;right:8%;top:50%;height:3px;background:#fff}
+#aiFixed{position:absolute;left:50%;top:50%;width:56%;height:4px;margin:-2px 0 0 -28%;background:#ffd60a;border-radius:2px;z-index:2}
+#cockpitYoke{position:absolute;left:50%;bottom:2%;width:190px;height:118px;margin-left:-95px;filter:drop-shadow(0 8px 14px rgba(0,0,0,.55))}
 #rotate{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:#0a1626;text-align:center;padding:30px;font-size:22px;font-weight:800}
 @media (orientation:portrait){#rotate{display:flex}}
 </style>
@@ -54,11 +66,22 @@ html,body{margin:0;height:100%;overflow:hidden;background:#87b7dd;font-family:-a
 <button id="resetBtn" type="button">↺ Pista</button>
 <button id="viewBtn" type="button">Vista: exterior</button>
 
-<div id="cockpit"><div class="panel">
-  <div class="gauge"><b id="gSpd">0</b><span>NUDOS</span></div>
-  <div class="gauge"><b id="gAlt">0</b><span>PIES</span></div>
-  <div class="gauge"><b id="gRpm">0</b><span>RPM</span></div>
-</div></div>
+<div id="cockpit">
+  <div class="frame"></div>
+  <div class="glareshield"></div>
+  <div class="panel">
+    <div class="inst"><div class="val" id="gSpd">0</div><div class="needle" id="nSpd"></div><div class="hub"></div><div class="lab">NUDOS</div></div>
+    <div class="inst"><div id="aiBall"><div class="horizon"></div></div><div id="aiFixed"></div><div class="lab">HORIZONTE</div></div>
+    <div class="inst"><div class="val" id="gAlt">0</div><div class="needle" id="nAlt"></div><div class="hub"></div><div class="lab">PIES</div></div>
+    <div class="inst"><div class="val" id="gHdg">090</div><div class="needle" id="nHdg"></div><div class="hub"></div><div class="lab">RUMBO</div></div>
+    <div class="inst"><div class="val" id="gRpm">0</div><div class="needle" id="nRpm"></div><div class="hub"></div><div class="lab">RPM</div></div>
+  </div>
+  <svg id="cockpitYoke" viewBox="0 0 128 104">
+    <path d="M14 18 Q14 52 44 58 L84 58 Q114 52 114 18 L96 18 Q96 40 78 44 L50 44 Q32 40 32 18 Z" fill="#20262e" stroke="#7d8b9a" stroke-width="3"/>
+    <rect x="52" y="52" width="24" height="40" rx="6" fill="#2b333d" stroke="#7d8b9a" stroke-width="3"/>
+    <circle cx="64" cy="70" r="8" fill="#1d5fae"/>
+  </svg>
+</div>
 
 <div id="yokeZone">
   <svg id="yoke" viewBox="0 0 128 104">
@@ -217,31 +240,57 @@ function box(w,h,d,mat,x,y,z){
   var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
   m.position.set(x,y,z);plane.add(m);return m;
 }
-box(1.05,1.15,6.4,white,0,0,0);                    /* fuselaje */
-box(1.08,0.28,6.42,blue,0,-0.28,0);                /* franja */
-var cabin=box(1.0,0.85,2.0,glass,0,0.72,-0.35);    /* cabina */
-box(10.2,0.14,1.55,white,0,1.28,-0.35);            /* ala alta */
-box(10.24,0.15,0.34,blue,0,1.28,-1.02);
-box(3.4,0.12,1.0,white,0,0.42,3.05);               /* estabilizador */
-box(0.12,1.35,1.05,blue,0,0.95,3.05);              /* deriva */
-box(0.95,0.8,0.7,dark,0,-0.05,-3.35);              /* morro/motor */
-/* montantes del ala */
+/* fuselaje redondeado y afinado hacia la cola */
+var fus=new THREE.Mesh(new THREE.CylinderGeometry(0.62,0.30,6.6,18),white);
+fus.rotation.x=Math.PI/2;fus.scale.set(0.92,1,1.12);fus.position.set(0,0.05,0.1);plane.add(fus);
+var belly=new THREE.Mesh(new THREE.CylinderGeometry(0.60,0.28,6.2,18),blue);
+belly.rotation.x=Math.PI/2;belly.scale.set(0.94,1,0.55);belly.position.set(0,-0.34,0.1);plane.add(belly);
+var cowl=new THREE.Mesh(new THREE.CylinderGeometry(0.58,0.62,1.15,18),white);
+cowl.rotation.x=Math.PI/2;cowl.scale.set(0.95,1,1.05);cowl.position.set(0,0.02,-3.15);plane.add(cowl);
+box(0.72,0.34,0.08,dark,0,-0.18,-3.74);                 /* tomas del motor */
+var cabinTop=new THREE.Mesh(new THREE.SphereGeometry(0.62,18,12),white);
+cabinTop.scale.set(0.92,0.78,1.85);cabinTop.position.set(0,0.52,-0.45);plane.add(cabinTop);
+var windshield=box(0.92,0.62,0.06,glass,0,0.66,-1.48);windshield.rotation.x=-0.42;
 [-1,1].forEach(function(side){
-  var strut=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,2.6,6),dark);
-  strut.position.set(side*1.55,0.55,-0.35);
-  strut.rotation.z=side*1.05;plane.add(strut);
-  /* tren */
-  var leg=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.85,6),dark);
-  leg.position.set(side*0.85,-0.95,0.15);leg.rotation.z=side*0.35;plane.add(leg);
-  var wheel=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.34,0.22,14),dark);
-  wheel.rotation.z=Math.PI/2;wheel.position.set(side*1.0,-1.35,0.15);plane.add(wheel);
+  var win=box(0.05,0.5,1.35,glass,side*0.56,0.62,-0.45);
+  var rearWin=box(0.05,0.42,0.8,glass,side*0.5,0.6,0.55);
 });
-var noseWheel=new THREE.Mesh(new THREE.CylinderGeometry(0.27,0.27,0.18,14),dark);
-noseWheel.rotation.z=Math.PI/2;noseWheel.position.set(0,-1.28,-2.45);plane.add(noseWheel);
+/* ala alta con diedro y puntas */
+[-1,1].forEach(function(side){
+  var wing=box(5.1,0.13,1.55,white,side*2.55,1.22,-0.42);
+  wing.rotation.z=side*0.045;
+  var tip=box(0.55,0.14,1.5,blue,side*4.95,1.33,-0.42);tip.rotation.z=side*0.045;
+  var ail=box(1.7,0.05,0.34,dark,side*3.9,1.24,0.28);
+  var strut=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,2.75,6),white);
+  strut.position.set(side*1.6,0.52,-0.42);strut.rotation.z=side*1.08;plane.add(strut);
+  var leg=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.9,6),dark);
+  leg.position.set(side*0.82,-0.92,0.18);leg.rotation.z=side*0.32;plane.add(leg);
+  var fairing=new THREE.Mesh(new THREE.SphereGeometry(0.42,12,10),white);
+  fairing.scale.set(0.42,0.95,1.5);fairing.position.set(side*0.98,-1.28,0.18);plane.add(fairing);
+  var wheel=new THREE.Mesh(new THREE.CylinderGeometry(0.33,0.33,0.2,16),dark);
+  wheel.rotation.z=Math.PI/2;wheel.position.set(side*0.98,-1.42,0.18);plane.add(wheel);
+});
+box(3.35,0.11,1.0,white,0,0.48,3.15);
+var fin=box(0.11,1.45,1.15,blue,0,1.05,3.1);fin.rotation.x=0.18;
+box(0.12,0.5,0.7,white,0,1.62,3.28);
+var antenna=new THREE.Mesh(new THREE.CylinderGeometry(0.015,0.03,0.55,5),dark);
+antenna.position.set(0,1.35,0.75);plane.add(antenna);
+var noseLeg=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,0.85,6),dark);
+noseLeg.position.set(0,-0.95,-2.5);plane.add(noseLeg);
+var noseFairing=new THREE.Mesh(new THREE.SphereGeometry(0.36,12,10),white);
+noseFairing.scale.set(0.42,0.9,1.45);noseFairing.position.set(0,-1.3,-2.5);plane.add(noseFairing);
+var noseWheel=new THREE.Mesh(new THREE.CylinderGeometry(0.27,0.27,0.18,16),dark);
+noseWheel.rotation.z=Math.PI/2;noseWheel.position.set(0,-1.42,-2.5);plane.add(noseWheel);
 var prop=new THREE.Group();
-var blade1=box(0.16,2.15,0.06,dark,0,0,0);plane.remove(blade1);prop.add(blade1);
-var blade2=box(2.15,0.16,0.06,dark,0,0,0);plane.remove(blade2);prop.add(blade2);
-prop.position.set(0,-0.05,-3.78);plane.add(prop);
+var bladeGeo=new THREE.BoxGeometry(0.17,2.2,0.05);
+var blade1=new THREE.Mesh(bladeGeo,dark);prop.add(blade1);
+var blade2=new THREE.Mesh(bladeGeo,dark);blade2.rotation.z=Math.PI/2;prop.add(blade2);
+var spinner=new THREE.Mesh(new THREE.ConeGeometry(0.17,0.42,14),blue);
+spinner.rotation.x=-Math.PI/2;spinner.position.z=-0.14;prop.add(spinner);
+var disc=new THREE.Mesh(new THREE.CircleGeometry(1.12,28),
+  new THREE.MeshBasicMaterial({color:0x222222,transparent:true,opacity:0.16,side:THREE.DoubleSide}));
+disc.position.z=0.03;prop.add(disc);
+prop.position.set(0,0.02,-3.86);plane.add(prop);
 scene.add(plane);
 
 /* ---------- estado de vuelo ---------- */
@@ -390,7 +439,7 @@ var spdEl=document.getElementById('spd'),altEl=document.getElementById('alt'),
 function render(dt){
   plane.position.set(st.x,st.y,st.z);
   plane.rotation.order='YXZ';
-  plane.rotation.y=-st.heading+Math.PI;
+  plane.rotation.y=-st.heading;
   plane.rotation.x=st.pitch;
   plane.rotation.z=-st.roll;
   if(view==='outside'){
@@ -420,7 +469,16 @@ function render(dt){
   vsiEl.textContent=(st.vs>=0?'+':'')+Math.round(st.vs*196.85)+' FPM';
   document.getElementById('gSpd').textContent=kt;
   document.getElementById('gAlt').textContent=ft;
-  document.getElementById('gRpm').textContent=Math.round(650+st.throttle*1750);
+  document.getElementById('gHdg').textContent=('00'+hdg).slice(-3);
+  var rpm=Math.round(650+st.throttle*1750);
+  document.getElementById('gRpm').textContent=rpm;
+  var needle=function(id,deg){document.getElementById(id).style.transform='rotate('+deg+'deg)';};
+  needle('nSpd',180+Math.min(160,kt)*1.9);
+  needle('nAlt',180+(ft%1000)/1000*360);
+  needle('nHdg',180+hdg);
+  needle('nRpm',180+rpm/3000*250);
+  document.getElementById('aiBall').style.transform='rotate('+(-st.roll*57.3)+'deg) translateY('+(st.pitch*46)+'px)';
+  document.getElementById('cockpitYoke').style.transform='translate('+(yoke.x*20)+'px,'+(yoke.y*13)+'px) rotate('+(yoke.x*30)+'deg)';
   if(msgT>0){msgT-=dt;if(msgT<=0)msgEl.textContent=st.onGround?'Rueda con el mando, gases para despegar':'Vuela la isla y aterriza en una pista';}
   renderer.render(scene,camera);
 }
