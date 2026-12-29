@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a1626">
+<title>Simulador Cessna 152</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#87b7dd;font-family:-apple-system,system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+#scene{position:fixed;inset:0}
+#hud{position:fixed;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:5}
+.chip{background:rgba(5,15,30,.62);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:6px 12px;font-family:ui-monospace,Menlo,monospace;font-weight:700;font-size:15px;letter-spacing:1px;white-space:nowrap}
+#msg{position:fixed;top:calc(env(safe-area-inset-top) + 52px);left:50%;transform:translateX(-50%);background:rgba(5,15,30,.55);border-radius:10px;padding:6px 14px;font-weight:700;z-index:5;white-space:nowrap}
+#viewBtn{position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 12px);z-index:6;border:1px solid rgba(255,255,255,.35);background:rgba(5,15,30,.65);color:#fff;border-radius:12px;padding:10px 14px;font-size:15px;font-weight:800}
+#resetBtn{position:fixed;top:calc(env(safe-area-inset-top) + 8px);left:calc(env(safe-area-inset-left) + 12px);z-index:6;border:1px solid rgba(255,255,255,.35);background:rgba(5,15,30,.65);color:#fff;border-radius:12px;padding:10px 14px;font-size:15px;font-weight:800}
+/* mando tipo yoke */
+#yokeZone{position:fixed;left:calc(env(safe-area-inset-left) + 18px);bottom:calc(env(safe-area-inset-bottom) + 16px);width:168px;height:150px;z-index:6}
+#yoke{position:absolute;left:50%;top:50%;width:128px;height:104px;margin:-52px 0 0 -64px;filter:drop-shadow(0 8px 14px rgba(0,0,0,.45))}
+#yokeLabel{position:absolute;left:0;right:0;bottom:-4px;text-align:center;font-size:11px;font-weight:800;letter-spacing:2px;text-shadow:0 1px 4px #000}
+/* gases */
+#throttleZone{position:fixed;right:calc(env(safe-area-inset-right) + 22px);bottom:calc(env(safe-area-inset-bottom) + 18px);width:64px;height:196px;z-index:6;text-align:center}
+#throttleTrack{position:relative;width:22px;height:158px;margin:0 auto;border-radius:11px;background:linear-gradient(180deg,#e63946,#222 55%);border:2px solid rgba(255,255,255,.5)}
+#throttleKnob{position:absolute;left:50%;width:52px;height:30px;margin-left:-26px;border-radius:9px;background:linear-gradient(180deg,#f4f6f8,#9aa7b4);border:2px solid #33404d;box-shadow:0 5px 12px rgba(0,0,0,.45)}
+#throttleZone .lab{font-size:11px;font-weight:800;letter-spacing:2px;margin-top:6px;text-shadow:0 1px 4px #000}
+/* flaps */
+#flaps{position:fixed;right:calc(env(safe-area-inset-right) + 104px);bottom:calc(env(safe-area-inset-bottom) + 18px);z-index:6;text-align:center}
+#flaps .lab{font-size:11px;font-weight:800;letter-spacing:2px;margin-bottom:6px;text-shadow:0 1px 4px #000}
+#flaps button{display:block;width:58px;padding:8px 0;margin-top:5px;border-radius:9px;border:1px solid rgba(255,255,255,.4);background:rgba(5,15,30,.6);color:#fff;font-weight:800}
+#flaps button.on{background:#e8b84b;color:#1c2530}
+/* panel cabina */
+#cockpit{position:fixed;left:0;right:0;bottom:0;height:118px;z-index:4;pointer-events:none;display:none;
+ background:linear-gradient(180deg,rgba(20,26,34,0) 0,rgba(20,26,34,.92) 34%,#141a22 100%)}
+#cockpit .panel{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:14px}
+.gauge{width:74px;height:74px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#2b3644,#0b1017 70%);border:3px solid #5b6b7c;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:ui-monospace,Menlo,monospace}
+.gauge b{font-size:19px}.gauge span{font-size:9px;letter-spacing:1px;opacity:.85}
+#rotate{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:#0a1626;text-align:center;padding:30px;font-size:22px;font-weight:800}
+@media (orientation:portrait){#rotate{display:flex}}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="hud">
+  <div class="chip" id="spd">0 KT</div>
+  <div class="chip" id="alt">0 FT</div>
+  <div class="chip" id="hdg">090°</div>
+  <div class="chip" id="vsi">0 FPM</div>
+</div>
+<div id="msg">Gases a fondo y tira del mando a 55 kt</div>
+<button id="resetBtn" type="button">↺ Pista</button>
+<button id="viewBtn" type="button">Vista: exterior</button>
+
+<div id="cockpit"><div class="panel">
+  <div class="gauge"><b id="gSpd">0</b><span>NUDOS</span></div>
+  <div class="gauge"><b id="gAlt">0</b><span>PIES</span></div>
+  <div class="gauge"><b id="gRpm">0</b><span>RPM</span></div>
+</div></div>
+
+<div id="yokeZone">
+  <svg id="yoke" viewBox="0 0 128 104">
+    <path d="M14 18 Q14 52 44 58 L84 58 Q114 52 114 18 L96 18 Q96 40 78 44 L50 44 Q32 40 32 18 Z" fill="#20262e" stroke="#7d8b9a" stroke-width="3"/>
+    <rect x="52" y="52" width="24" height="34" rx="6" fill="#2b333d" stroke="#7d8b9a" stroke-width="3"/>
+    <circle cx="64" cy="68" r="7" fill="#e63946"/>
+  </svg>
+  <div id="yokeLabel">MANDO</div>
+</div>
+
+<div id="flaps">
+  <div class="lab">FLAPS</div>
+  <button data-f="0" class="on" type="button">0°</button>
+  <button data-f="10" type="button">10°</button>
+  <button data-f="20" type="button">20°</button>
+  <button data-f="30" type="button">30°</button>
+</div>
+
+<div id="throttleZone">
+  <div id="throttleTrack"><div id="throttleKnob"></div></div>
+  <div class="lab">GASES</div>
+</div>
+
+<div id="rotate">Gira el teléfono: el simulador se juega en horizontal ✈️</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+'use strict';
+var W=function(){return innerWidth;},H=function(){return innerHeight;};
+var scene=new THREE.Scene();
+scene.background=new THREE.Color(0x87b7dd);
+scene.fog=new THREE.Fog(0x9fc6e8,900,5200);
+var camera=new THREE.PerspectiveCamera(62,W()/H(),0.1,12000);
+var renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(W(),H());
+document.getElementById('scene').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdff2ff,0x4a6b4a,0.95));
+var sun=new THREE.DirectionalLight(0xfff2d9,0.9);
+sun.position.set(600,900,300);scene.add(sun);
+
+/* ---------- isla ---------- */
+function gauss(x,z,cx,cz,r,h){var dx=x-cx,dz=z-cz;return h*Math.exp(-(dx*dx+dz*dz)/(r*r));}
+function terrainH(x,z){
+  var d=Math.sqrt(x*x+z*z);
+  var h=26*Math.exp(-(d*d)/(1500*1500));
+  h+=gauss(x,z,-650,-520,430,215);
+  h+=gauss(x,z,720,-760,360,150);
+  h+=gauss(x,z,-980,420,330,105);
+  h+=gauss(x,z,420,880,300,80);
+  h+=7*Math.sin(x/210)*Math.cos(z/260);
+  /* aplanar cerca de pistas */
+  var flat=function(cx,cz,rx,rz,target){
+    var q=Math.max(Math.abs(x-cx)/rx,Math.abs(z-cz)/rz);
+    if(q<1.6){var t=Math.max(0,Math.min(1,(q-0.75)/0.85));h=target+(h-target)*(t*t*(3-2*t));}
+  };
+  flat(0,420,430,95,4);       /* pista principal E-O */
+  flat(-620,120,95,330,4);    /* pista secundaria N-S */
+  if(d>1750)h-=(d-1750)/9;
+  return h;
+}
+var SIZE=4200,SEG=110;
+var tg=new THREE.PlaneGeometry(SIZE,SIZE,SEG,SEG);
+tg.rotateX(-Math.PI/2);
+var pos=tg.attributes.position,colors=[];
+var cSand=new THREE.Color(0xe6d29a),cGrass=new THREE.Color(0x5da65a),cForest=new THREE.Color(0x2f7a44),
+    cRock=new THREE.Color(0x8a8578),cSnow=new THREE.Color(0xf4f8fb),tmp=new THREE.Color();
+for(var i=0;i<pos.count;i++){
+  var x=pos.getX(i),z=pos.getZ(i),h=terrainH(x,z);
+  pos.setY(i,h);
+  if(h<3.2)tmp.copy(cSand);
+  else if(h<55)tmp.copy(cGrass).lerp(cForest,Math.min(1,h/55));
+  else if(h<150)tmp.copy(cForest).lerp(cRock,(h-55)/95);
+  else tmp.copy(cRock).lerp(cSnow,Math.min(1,(h-150)/80));
+  colors.push(tmp.r,tmp.g,tmp.b);
+}
+tg.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+tg.computeVertexNormals();
+scene.add(new THREE.Mesh(tg,new THREE.MeshLambertMaterial({vertexColors:true})));
+var water=new THREE.Mesh(new THREE.PlaneGeometry(14000,14000),
+  new THREE.MeshPhongMaterial({color:0x1b6ca8,shininess:120,transparent:true,opacity:0.92}));
+water.rotation.x=-Math.PI/2;water.position.y=0.4;scene.add(water);
+
+/* ---------- pistas ---------- */
+function runwayTexture(label){
+  var c=document.createElement('canvas');c.width=128;c.height=1024;
+  var g=c.getContext('2d');
+  g.fillStyle='#33383e';g.fillRect(0,0,128,1024);
+  g.fillStyle='#f2f2f2';
+  g.fillRect(4,0,5,1024);g.fillRect(119,0,5,1024);
+  for(var y=40;y<1024;y+=90)g.fillRect(60,y,8,46);
+  for(var k=0;k<4;k++){g.fillRect(16+k*26,14,15,72);g.fillRect(16+k*26,938,15,72);}
+  g.font='bold 44px sans-serif';g.textAlign='center';
+  g.fillText(label,64,170);
+  var t=new THREE.CanvasTexture(c);return t;
+}
+function addRunway(cx,cz,len,wid,rotY,label){
+  var m=new THREE.Mesh(new THREE.PlaneGeometry(wid,len),
+    new THREE.MeshLambertMaterial({map:runwayTexture(label)}));
+  m.rotation.x=-Math.PI/2;m.rotation.z=rotY;
+  m.position.set(cx,4.25,cz);scene.add(m);
+  return {cx:cx,cz:cz,len:len,wid:wid,rotY:rotY,y:4.25};
+}
+var runways=[
+  addRunway(0,420,760,42,Math.PI/2,'09'),
+  addRunway(-620,120,560,36,0,'18')
+];
+function onRunway(x,z){
+  for(var i=0;i<runways.length;i++){
+    var r=runways[i],dx=x-r.cx,dz=z-r.cz;
+    var along,across;
+    if(Math.abs(Math.sin(r.rotY))>0.5){along=dx;across=dz;}else{along=dz;across=dx;}
+    if(Math.abs(along)<r.len/2&&Math.abs(across)<r.wid/2+3)return r;
+  }
+  return null;
+}
+/* árboles, casas, nubes */
+var treeGeo=new THREE.ConeGeometry(7,22,6),trunkGeo=new THREE.CylinderGeometry(1.4,1.8,7,5);
+var treeMat=new THREE.MeshLambertMaterial({color:0x256b3a}),trunkMat=new THREE.MeshLambertMaterial({color:0x6b4a2b});
+for(var t=0;t<260;t++){
+  var a=Math.random()*Math.PI*2,rr=250+Math.random()*1350;
+  var tx=Math.cos(a)*rr,tz=Math.sin(a)*rr,th=terrainH(tx,tz);
+  if(th<4||th>130||onRunway(tx,tz))continue;
+  var cone=new THREE.Mesh(treeGeo,treeMat);cone.position.set(tx,th+15,tz);scene.add(cone);
+  var trunk=new THREE.Mesh(trunkGeo,trunkMat);trunk.position.set(tx,th+3,tz);scene.add(trunk);
+}
+var houseMat=new THREE.MeshLambertMaterial({color:0xf2e8d8}),roofMat=new THREE.MeshLambertMaterial({color:0xb5523c});
+for(var hs=0;hs<26;hs++){
+  var hx=180+Math.random()*420,hz=560+Math.random()*260,hh=terrainH(hx,hz);
+  if(hh<3)continue;
+  var house=new THREE.Mesh(new THREE.BoxGeometry(18,11,15),houseMat);
+  house.position.set(hx,hh+5.5,hz);house.rotation.y=Math.random()*3;scene.add(house);
+  var roof=new THREE.Mesh(new THREE.ConeGeometry(15,8,4),roofMat);
+  roof.position.set(hx,hh+15,hz);roof.rotation.y=house.rotation.y+Math.PI/4;scene.add(roof);
+}
+var cloudMat=new THREE.MeshLambertMaterial({color:0xffffff,transparent:true,opacity:0.88});
+for(var cl=0;cl<34;cl++){
+  var cloud=new THREE.Group();
+  for(var s=0;s<4;s++){
+    var puff=new THREE.Mesh(new THREE.SphereGeometry(26+Math.random()*30,10,8),cloudMat);
+    puff.position.set(s*34-50,Math.random()*10,Math.random()*22-11);
+    puff.scale.y=0.45;cloud.add(puff);
+  }
+  cloud.position.set((Math.random()-0.5)*4200,330+Math.random()*220,(Math.random()-0.5)*4200);
+  scene.add(cloud);
+}
+
+/* ---------- Cessna 152 ---------- */
+var plane=new THREE.Group();
+var white=new THREE.MeshPhongMaterial({color:0xf6f7f8,shininess:60});
+var blue=new THREE.MeshPhongMaterial({color:0x1d5fae,shininess:60});
+var dark=new THREE.MeshPhongMaterial({color:0x22282f});
+var glass=new THREE.MeshPhongMaterial({color:0x7fc4e8,shininess:140,transparent:true,opacity:0.75});
+function box(w,h,d,mat,x,y,z){
+  var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+  m.position.set(x,y,z);plane.add(m);return m;
+}
+box(1.05,1.15,6.4,white,0,0,0);                    /* fuselaje */
+box(1.08,0.28,6.42,blue,0,-0.28,0);                /* franja */
+var cabin=box(1.0,0.85,2.0,glass,0,0.72,-0.35);    /* cabina */
+box(10.2,0.14,1.55,white,0,1.28,-0.35);            /* ala alta */
+box(10.24,0.15,0.34,blue,0,1.28,-1.02);
+box(3.4,0.12,1.0,white,0,0.42,3.05);               /* estabilizador */
+box(0.12,1.35,1.05,blue,0,0.95,3.05);              /* deriva */
+box(0.95,0.8,0.7,dark,0,-0.05,-3.35);              /* morro/motor */
+/* montantes del ala */
+[-1,1].forEach(function(side){
+  var strut=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,2.6,6),dark);
+  strut.position.set(side*1.55,0.55,-0.35);
+  strut.rotation.z=side*1.05;plane.add(strut);
+  /* tren */
+  var leg=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.85,6),dark);
+  leg.position.set(side*0.85,-0.95,0.15);leg.rotation.z=side*0.35;plane.add(leg);
+  var wheel=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.34,0.22,14),dark);
+  wheel.rotation.z=Math.PI/2;wheel.position.set(side*1.0,-1.35,0.15);plane.add(wheel);
+});
+var noseWheel=new THREE.Mesh(new THREE.CylinderGeometry(0.27,0.27,0.18,14),dark);
+noseWheel.rotation.z=Math.PI/2;noseWheel.position.set(0,-1.28,-2.45);plane.add(noseWheel);
+var prop=new THREE.Group();
+var blade1=box(0.16,2.15,0.06,dark,0,0,0);plane.remove(blade1);prop.add(blade1);
+var blade2=box(2.15,0.16,0.06,dark,0,0,0);plane.remove(blade2);prop.add(blade2);
+prop.position.set(0,-0.05,-3.78);plane.add(prop);
+scene.add(plane);
+
+/* ---------- estado de vuelo ---------- */
+var st={};
+function reset(){
+  st={x:-300,y:runways[0].y+1.7,z:420,heading:Math.PI/2,pitch:0,roll:0,
+      speed:0,vs:0,throttle:0,flaps:0,onGround:true,crashed:false};
+  setThrottle(0);setFlaps(0);
+  showMsg('Gases a fondo y tira del mando a 55 kt');
+}
+var msgEl=document.getElementById('msg'),msgT=0;
+function showMsg(t){msgEl.textContent=t;msgT=4;}
+var view='outside',camYaw=Math.PI,camPitch=0.32,camDist=26;
+
+/* ---------- controles ---------- */
+var yoke={x:0,y:0};
+var yokeZone=document.getElementById('yokeZone'),yokeEl=document.getElementById('yoke');
+var yokeId=null;
+function yokeMove(e){
+  var r=yokeZone.getBoundingClientRect();
+  var dx=(e.clientX-(r.left+r.width/2))/(r.width/2);
+  var dy=(e.clientY-(r.top+r.height/2))/(r.height/2);
+  yoke.x=Math.max(-1,Math.min(1,dx));
+  yoke.y=Math.max(-1,Math.min(1,dy));
+  yokeEl.style.transform='translate('+(yoke.x*22)+'px,'+(yoke.y*16)+'px) rotate('+(yoke.x*32)+'deg)';
+}
+yokeZone.addEventListener('pointerdown',function(e){e.preventDefault();yokeId=e.pointerId;yokeZone.setPointerCapture(e.pointerId);yokeMove(e);});
+yokeZone.addEventListener('pointermove',function(e){if(e.pointerId===yokeId)yokeMove(e);});
+['pointerup','pointercancel'].forEach(function(ev){
+  yokeZone.addEventListener(ev,function(e){
+    if(e.pointerId!==yokeId)return;
+    yokeId=null;yoke.x=0;yoke.y=0;yokeEl.style.transform='';
+  });
+});
+var track=document.getElementById('throttleTrack'),knob=document.getElementById('throttleKnob');
+function setThrottle(v){
+  st.throttle=Math.max(0,Math.min(1,v));
+  knob.style.top=((1-st.throttle)*(158-30))+'px';
+}
+var thrId=null;
+function thrMove(e){
+  var r=track.getBoundingClientRect();
+  setThrottle(1-(e.clientY-r.top)/r.height);
+}
+track.addEventListener('pointerdown',function(e){e.preventDefault();thrId=e.pointerId;track.setPointerCapture(e.pointerId);thrMove(e);});
+track.addEventListener('pointermove',function(e){if(e.pointerId===thrId)thrMove(e);});
+['pointerup','pointercancel'].forEach(function(ev){
+  track.addEventListener(ev,function(e){if(e.pointerId===thrId)thrId=null;});
+});
+var flapBtns=document.querySelectorAll('#flaps button');
+function setFlaps(f){
+  st.flaps=f;
+  flapBtns.forEach(function(b){b.classList.toggle('on',+b.dataset.f===f);});
+}
+flapBtns.forEach(function(b){
+  b.addEventListener('click',function(){setFlaps(+b.dataset.f);});
+});
+var viewBtn=document.getElementById('viewBtn');
+viewBtn.addEventListener('click',function(){
+  view=(view==='outside')?'inside':'outside';
+  viewBtn.textContent='Vista: '+(view==='outside'?'exterior':'cabina');
+  document.getElementById('cockpit').style.display=(view==='inside')?'block':'none';
+});
+document.getElementById('resetBtn').addEventListener('click',reset);
+/* órbita exterior arrastrando */
+var orbitId=null,lastOX=0,lastOY=0;
+renderer.domElement.addEventListener('pointerdown',function(e){
+  orbitId=e.pointerId;lastOX=e.clientX;lastOY=e.clientY;
+});
+renderer.domElement.addEventListener('pointermove',function(e){
+  if(e.pointerId!==orbitId||view!=='outside')return;
+  camYaw-=(e.clientX-lastOX)*0.008;
+  camPitch=Math.max(-0.15,Math.min(1.25,camPitch+(e.clientY-lastOY)*0.006));
+  lastOX=e.clientX;lastOY=e.clientY;
+});
+['pointerup','pointercancel'].forEach(function(ev){
+  renderer.domElement.addEventListener(ev,function(e){if(e.pointerId===orbitId)orbitId=null;});
+});
+addEventListener('resize',function(){
+  camera.aspect=W()/H();camera.updateProjectionMatrix();
+  renderer.setSize(W(),H());
+});
+
+/* ---------- física sencilla ---------- */
+var KT=0.514; /* m/s por nudo */
+function step(dt){
+  if(st.crashed)return;
+  var flapLift=st.flaps*0.55,flapDrag=st.flaps*0.16;
+  var thrust=st.throttle*5.2;
+  var drag=0.00042*st.speed*st.speed+flapDrag*0.012*st.speed;
+  var gravAlong=-9.81*Math.sin(st.pitch)*0.55;
+  st.speed=Math.max(0,st.speed+(thrust-drag+gravAlong)*dt*(st.onGround?0.75:1));
+  if(st.onGround&&st.throttle<0.05)st.speed=Math.max(0,st.speed-3.2*dt);
+  var kt=st.speed/KT;
+  var stallKt=48-flapLift;
+  var authority=Math.min(1,Math.max(0,(kt-22)/38));
+  /* mando: abajo = morro arriba */
+  var targetPitch=st.onGround?Math.max(0,-yoke.y)*0.22*(kt>42?1:0.25):-yoke.y*0.42;
+  st.pitch+=(targetPitch-st.pitch)*Math.min(1,dt*2.4*authority+ (st.onGround?dt*2:0));
+  var targetRoll=yoke.x*0.95*authority;
+  st.roll+=(targetRoll-st.roll)*Math.min(1,dt*2.8);
+  if(!st.onGround){
+    st.heading+=Math.tan(st.roll)*9.81/Math.max(18,st.speed)*dt;
+  }else if(kt>4){
+    st.heading+=yoke.x*0.35*dt*Math.min(1,kt/30);
+  }
+  var liftOk=kt>stallKt;
+  if(st.onGround){
+    st.vs=0;
+    if(kt>52-flapLift&&st.pitch>0.06){
+      st.onGround=false;showMsg('¡En el aire! Sube a 70-80 kt');
+    }
+  }else{
+    var climb=Math.sin(st.pitch)*st.speed;
+    if(!liftOk)climb-=(stallKt-kt)*0.22;
+    climb+=(st.throttle-0.55)*2.2-(st.flaps*0.045);
+    st.vs+=(climb-st.vs)*Math.min(1,dt*1.6);
+    if(kt<stallKt&&kt>10)showMsg('¡Pérdida! Baja el morro y gases');
+  }
+  st.x+=Math.sin(st.heading)*Math.cos(st.pitch)*st.speed*dt;
+  st.z+=-Math.cos(st.heading)*Math.cos(st.pitch)*st.speed*dt;
+  st.y+=st.vs*dt;
+  var ground=Math.max(terrainH(st.x,st.z),0.4);
+  var rw=onRunway(st.x,st.z);
+  if(rw)ground=Math.max(ground,rw.y);
+  var floorY=ground+1.7;
+  if(st.y<=floorY){
+    if(!st.onGround){
+      var hard=st.vs<-4.2||Math.abs(st.roll)>0.5||kt>95;
+      if(hard||(!rw&&kt>34)){
+        st.crashed=true;st.y=floorY;st.speed=0;
+        showMsg(rw?'Aterrizaje demasiado duro 💥 Pulsa ↺ Pista':'Fuera de pista 💥 Pulsa ↺ Pista');
+      }else{
+        st.onGround=true;st.y=floorY;st.vs=0;st.pitch=0;
+        showMsg(rw?'¡Buen aterrizaje! 🎉':'Toma en el campo, con cuidado');
+      }
+    }else st.y=floorY;
+  }
+  if(st.y>2600)st.y=2600;
+  prop.rotation.z+=dt*(4+st.throttle*46);
+}
+
+/* ---------- cámara y HUD ---------- */
+var spdEl=document.getElementById('spd'),altEl=document.getElementById('alt'),
+    hdgEl=document.getElementById('hdg'),vsiEl=document.getElementById('vsi');
+function render(dt){
+  plane.position.set(st.x,st.y,st.z);
+  plane.rotation.order='YXZ';
+  plane.rotation.y=-st.heading+Math.PI;
+  plane.rotation.x=st.pitch;
+  plane.rotation.z=-st.roll;
+  if(view==='outside'){
+    plane.visible=true;
+    var cy=st.heading+camYaw;
+    camera.position.set(
+      st.x-Math.sin(cy)*Math.cos(camPitch)*camDist,
+      st.y+Math.sin(camPitch)*camDist+2,
+      st.z+Math.cos(cy)*Math.cos(camPitch)*camDist);
+    camera.lookAt(st.x,st.y+1.2,st.z);
+  }else{
+    plane.visible=false;
+    camera.position.set(st.x,st.y+1.05,st.z);
+    var look=new THREE.Vector3(
+      st.x+Math.sin(st.heading)*Math.cos(st.pitch)*60,
+      st.y+1.05+Math.sin(st.pitch)*60,
+      st.z-Math.cos(st.heading)*Math.cos(st.pitch)*60);
+    camera.lookAt(look);
+    camera.rotateZ(-st.roll);
+  }
+  var kt=Math.round(st.speed/KT);
+  var ft=Math.max(0,Math.round((st.y-4.25)*3.281));
+  var hdg=Math.round(((st.heading*180/Math.PI)%360+360)%360);
+  spdEl.textContent=kt+' KT';
+  altEl.textContent=ft+' FT';
+  hdgEl.textContent=('00'+hdg).slice(-3)+'°';
+  vsiEl.textContent=(st.vs>=0?'+':'')+Math.round(st.vs*196.85)+' FPM';
+  document.getElementById('gSpd').textContent=kt;
+  document.getElementById('gAlt').textContent=ft;
+  document.getElementById('gRpm').textContent=Math.round(650+st.throttle*1750);
+  if(msgT>0){msgT-=dt;if(msgT<=0)msgEl.textContent=st.onGround?'Rueda con el mando, gases para despegar':'Vuela la isla y aterriza en una pista';}
+  renderer.render(scene,camera);
+}
+reset();
+var last=performance.now();
+function frame(now){
+  requestAnimationFrame(frame);
+  var dt=Math.min(0.05,(now-last)/1000);last=now;
+  step(dt);render(dt);
+}
+requestAnimationFrame(frame);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+})();
+</script>
+</body>
+</html>
