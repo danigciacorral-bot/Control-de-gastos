@@ -296,16 +296,7 @@ var disc=new THREE.Mesh(new THREE.CircleGeometry(1.12,28),
 disc.position.z=0.03;prop.add(disc);
 prop.position.set(0,0.02,-3.86);plane.add(prop);
 scene.add(plane);
-var windGeo=new THREE.BufferGeometry();
-var windPos=new Float32Array(420*3);
-for(var wi=0;wi<420;wi++){
-  windPos[wi*3]=(Math.random()-0.5)*260;
-  windPos[wi*3+1]=(Math.random()-0.5)*120;
-  windPos[wi*3+2]=(Math.random()-0.5)*260;
-}
-windGeo.setAttribute('position',new THREE.BufferAttribute(windPos,3));
-var wind=new THREE.Points(windGeo,new THREE.PointsMaterial({color:0xffffff,size:1.15,transparent:true,opacity:0.55}));
-scene.add(wind);
+
 
 /* ---------- estado de vuelo ---------- */
 var st={};
@@ -528,17 +519,6 @@ function render(dt){
     camera.rotation.x=st.pitch;
     camera.rotation.z=-st.roll;
   }
-  wind.position.set(st.x,st.y,st.z);
-  var wp=windGeo.attributes.position;
-  var flow=st.speed*dt*2.2;
-  for(var wi2=0;wi2<420;wi2++){
-    var wz=wp.getZ(wi2)+flow;
-    if(wz>130)wz-=260;
-    wp.setZ(wi2,wz);
-  }
-  wp.needsUpdate=true;
-  wind.rotation.y=-st.heading;
-  wind.material.opacity=Math.min(0.75,st.speed/70);
   var targetFov=62+Math.min(16,st.speed*0.22);
   if(Math.abs(camera.fov-targetFov)>0.05){camera.fov+=(targetFov-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix();}
   var kt=Math.round(st.speed/KT);
