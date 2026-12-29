@@ -22,6 +22,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#87b7dd;font-family:-a
 #yokeZone{position:fixed;left:calc(env(safe-area-inset-left) + 18px);bottom:calc(env(safe-area-inset-bottom) + 16px);width:228px;height:196px;z-index:6}
 #yoke{position:absolute;left:50%;top:50%;width:128px;height:104px;margin:-52px 0 0 -64px;filter:drop-shadow(0 8px 14px rgba(0,0,0,.45))}
 #yokeLabel{position:absolute;left:0;right:0;bottom:-4px;text-align:center;font-size:11px;font-weight:800;letter-spacing:2px;text-shadow:0 1px 4px #000}
+#trim{position:fixed;left:calc(env(safe-area-inset-left) + 262px);bottom:calc(env(safe-area-inset-bottom) + 96px);z-index:6;text-align:center}
+#trim .lab{font-size:10px;font-weight:800;letter-spacing:2px;text-shadow:0 1px 4px #000;margin-bottom:4px}
+#trim button{display:block;width:64px;padding:9px 0;margin-top:4px;border-radius:9px;border:1px solid rgba(255,255,255,.4);background:rgba(5,15,30,.6);color:#fff;font-weight:900}
+#pedals{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:6;display:flex;gap:16px;align-items:flex-end}
+#pedals button{width:74px;height:44px;border-radius:10px;border:2px solid rgba(255,255,255,.4);background:rgba(5,15,30,.55);color:#fff;font-weight:900}
+#pedals button.on{background:#1d5fae}
+#soundBtn{position:fixed;top:calc(env(safe-area-inset-top) + 56px);right:calc(env(safe-area-inset-right) + 12px);z-index:6;border:1px solid rgba(255,255,255,.35);background:rgba(5,15,30,.65);color:#fff;border-radius:12px;padding:9px 12px;font-weight:800}
 #brakeBtn{position:fixed;left:calc(env(safe-area-inset-left) + 262px);bottom:calc(env(safe-area-inset-bottom) + 22px);z-index:6;border:2px solid rgba(255,255,255,.45);background:rgba(5,15,30,.65);color:#fff;border-radius:14px;padding:16px 14px;font-size:14px;font-weight:900;letter-spacing:1px}
 #brakeBtn.on{background:#c1121f;border-color:#ffb3ba}
 /* gases */
@@ -94,6 +101,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#87b7dd;font-family:-a
   <div id="yokeLabel">MANDO</div>
 </div>
 
+<button id="soundBtn" type="button">🔇 Sonido</button>
+<div id="trim"><div class="lab">TRIM</div><button id="trimUp" type="button">▲</button><button id="trimDown" type="button">▼</button></div>
+<div id="pedals"><button id="rudL" type="button">◀ TIMÓN</button><button id="rudR" type="button">TIMÓN ▶</button></div>
 <button id="brakeBtn" type="button">FRENO<br>DE MANO</button>
 <div id="flaps">
   <div class="lab">FLAPS</div>
@@ -121,11 +131,15 @@ scene.fog=new THREE.Fog(0x9fc6e8,900,5200);
 var camera=new THREE.PerspectiveCamera(62,W()/H(),0.1,12000);
 var renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.setSize(W(),H());
 document.getElementById('scene').appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdff2ff,0x4a6b4a,0.95));
 var sun=new THREE.DirectionalLight(0xfff2d9,0.9);
-sun.position.set(600,900,300);scene.add(sun);
+sun.position.set(600,900,300);sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);
+sun.shadow.camera.left=-90;sun.shadow.camera.right=90;sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;
+scene.add(sun);scene.add(sun.target);
 
 /* ---------- isla ---------- */
 function gauss(x,z,cx,cz,r,h){var dx=x-cx,dz=z-cz;return h*Math.exp(-(dx*dx+dz*dz)/(r*r));}
@@ -165,7 +179,8 @@ for(var i=0;i<pos.count;i++){
 }
 tg.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
 tg.computeVertexNormals();
-scene.add(new THREE.Mesh(tg,new THREE.MeshLambertMaterial({vertexColors:true})));
+var terrainMesh=new THREE.Mesh(tg,new THREE.MeshLambertMaterial({vertexColors:true}));
+terrainMesh.receiveShadow=true;scene.add(terrainMesh);
 var water=new THREE.Mesh(new THREE.PlaneGeometry(14000,14000),
   new THREE.MeshPhongMaterial({color:0x1b6ca8,shininess:120,transparent:true,opacity:0.92}));
 water.rotation.x=-Math.PI/2;water.position.y=0.4;scene.add(water);
@@ -203,6 +218,32 @@ function onRunway(x,z){
   }
   return null;
 }
+runways.forEach(function(r){
+  var horiz=Math.abs(Math.sin(r.rotY))>0.5;
+  for(var li=-r.len/2;li<=r.len/2;li+=55){
+    [-1,1].forEach(function(side){
+      var lamp=new THREE.Mesh(new THREE.SphereGeometry(0.55,8,6),
+        new THREE.MeshBasicMaterial({color:0xfff6c9}));
+      lamp.position.set(horiz?r.cx+li:r.cx+side*(r.wid/2+2),r.y+0.6,horiz?r.cz+side*(r.wid/2+2):r.cz+li);
+      scene.add(lamp);
+    });
+  }
+});
+for(var pi=0;pi<4;pi++){
+  var papi=new THREE.Mesh(new THREE.BoxGeometry(1.4,1.4,0.6),
+    new THREE.MeshBasicMaterial({color:pi<2?0xffffff:0xff2222}));
+  papi.position.set(-330,5.4,448+pi*3.2);scene.add(papi);
+}
+var hangar=new THREE.Mesh(new THREE.BoxGeometry(46,13,30),new THREE.MeshLambertMaterial({color:0x9fb4c4}));
+hangar.position.set(150,10.5,520);hangar.castShadow=true;scene.add(hangar);
+var tower=new THREE.Mesh(new THREE.CylinderGeometry(4,5,26,10),new THREE.MeshLambertMaterial({color:0xe8e2d4}));
+tower.position.set(215,17,500);tower.castShadow=true;scene.add(tower);
+var towerCab=new THREE.Mesh(new THREE.CylinderGeometry(6,6,5,10),new THREE.MeshPhongMaterial({color:0x224455}));
+towerCab.position.set(215,32,500);scene.add(towerCab);
+var sockPole=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.18,11,6),new THREE.MeshBasicMaterial({color:0xffffff}));
+sockPole.position.set(-360,10,478);scene.add(sockPole);
+var sock=new THREE.Mesh(new THREE.ConeGeometry(1.5,7,10),new THREE.MeshBasicMaterial({color:0xff7b1c}));
+sock.rotation.z=Math.PI/2.25;sock.position.set(-356,15,478);scene.add(sock);
 /* árboles, casas, nubes */
 var treeGeo=new THREE.ConeGeometry(5,15,7),trunkGeo=new THREE.CylinderGeometry(1.4,1.8,7,5);
 var treeMat=new THREE.MeshLambertMaterial({color:0x256b3a}),trunkMat=new THREE.MeshLambertMaterial({color:0x6b4a2b});
@@ -295,6 +336,7 @@ var disc=new THREE.Mesh(new THREE.CircleGeometry(1.12,28),
   new THREE.MeshBasicMaterial({color:0x222222,transparent:true,opacity:0.16,side:THREE.DoubleSide}));
 disc.position.z=0.03;prop.add(disc);
 prop.position.set(0,0.02,-3.86);plane.add(prop);
+plane.traverse(function(o){if(o.isMesh)o.castShadow=true;});
 scene.add(plane);
 
 
@@ -302,7 +344,7 @@ scene.add(plane);
 var st={};
 function reset(){
   st={x:-300,y:runways[0].y+1.7,z:420,heading:Math.PI/2,pitch:0,roll:0,
-      speed:0,vs:0,throttle:0,flaps:0,onGround:true,crashed:false,airT:0,gamma:0,stallSide:1,brake:false};
+      speed:0,vs:0,throttle:0,flaps:0,onGround:true,crashed:false,airT:0,gamma:0,stallSide:1,brake:false,trim:0,rudder:0};
   setThrottle(0);setFlaps(0);setBrake(false);
   showMsg('Gases a fondo y a 50 kt tira del mando hacia ti');
 }
@@ -364,6 +406,33 @@ viewBtn.addEventListener('click',function(){
 });
 document.getElementById('resetBtn').addEventListener('click',reset);
 var brakeBtn=document.getElementById('brakeBtn');
+document.getElementById('trimUp').addEventListener('click',function(){st.trim=Math.min(1,st.trim+0.2);showMsg('Trim morro arriba '+Math.round(st.trim*100)+'%');});
+document.getElementById('trimDown').addEventListener('click',function(){st.trim=Math.max(-1,st.trim-0.2);showMsg('Trim morro abajo '+Math.round(st.trim*100)+'%');});
+[['rudL',-1],['rudR',1]].forEach(function(pair){
+  var b=document.getElementById(pair[0]);
+  b.addEventListener('pointerdown',function(e){e.preventDefault();st.rudder=pair[1];b.classList.add('on');});
+  ['pointerup','pointerleave','pointercancel'].forEach(function(ev){
+    b.addEventListener(ev,function(){if(st.rudder===pair[1])st.rudder=0;b.classList.remove('on');});
+  });
+});
+/* sonido motor+viento */
+var audio=null,engOsc=null,engGain=null,windGain=null;
+document.getElementById('soundBtn').addEventListener('click',function(){
+  if(audio){audio.close();audio=null;this.textContent='🔇 Sonido';return;}
+  audio=new (window.AudioContext||window.webkitAudioContext)();
+  engOsc=audio.createOscillator();engOsc.type='sawtooth';
+  var filt=audio.createBiquadFilter();filt.type='lowpass';filt.frequency.value=420;
+  engGain=audio.createGain();engGain.gain.value=0.05;
+  engOsc.connect(filt);filt.connect(engGain);engGain.connect(audio.destination);engOsc.start();
+  var buf=audio.createBuffer(1,audio.sampleRate,audio.sampleRate);
+  var data=buf.getChannelData(0);
+  for(var i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+  var noise=audio.createBufferSource();noise.buffer=buf;noise.loop=true;
+  var nf=audio.createBiquadFilter();nf.type='bandpass';nf.frequency.value=900;
+  windGain=audio.createGain();windGain.gain.value=0.01;
+  noise.connect(nf);nf.connect(windGain);windGain.connect(audio.destination);noise.start();
+  this.textContent='🔊 Sonido';
+});
 function setBrake(v){
   st.brake=!!v;
   brakeBtn.classList.toggle('on',st.brake);
@@ -427,14 +496,14 @@ function step(dt){
     st.gamma=0;
     if(kt>4)st.heading+=yoke.x*0.35*dt*Math.min(1,kt/30);
   }else{
-    st.pitch+=yoke.y*0.55*authority*dt;
+    st.pitch+=(yoke.y*0.55+st.trim*0.16)*authority*dt;
     st.roll+=yoke.x*1.45*authority*dt;
     if(st.pitch>Math.PI)st.pitch-=Math.PI*2;
     if(st.pitch<-Math.PI)st.pitch+=Math.PI*2;
     if(st.roll>Math.PI)st.roll-=Math.PI*2;
     if(st.roll<-Math.PI)st.roll+=Math.PI*2;
     /* viraje por sustentación inclinada */
-    st.heading+=Math.sin(st.roll)*9.81/Math.max(16,st.speed)*Math.cos(st.gamma)*dt;
+    st.heading+=(Math.sin(st.roll)*9.81/Math.max(16,st.speed)*Math.cos(st.gamma)+st.rudder*0.14*authority)*dt;
   }
   var liftOk=kt>stallKt;
   if(st.onGround){
@@ -492,6 +561,8 @@ var spdEl=document.getElementById('spd'),altEl=document.getElementById('alt'),
     hdgEl=document.getElementById('hdg'),vsiEl=document.getElementById('vsi');
 function render(dt){
   plane.position.set(st.x,st.y,st.z);
+  sun.position.set(st.x+260,st.y+380,st.z+140);
+  sun.target.position.set(st.x,st.y,st.z);
   plane.rotation.order='YXZ';
   plane.rotation.y=-st.heading;
   plane.rotation.x=st.pitch;
@@ -540,6 +611,11 @@ function render(dt){
   needle('nRpm',180+rpm/3000*250);
   document.getElementById('aiBall').style.transform='rotate('+(-st.roll*57.3)+'deg) translateY('+(st.pitch*46)+'px)';
   document.getElementById('cockpitYoke').style.transform='translate('+(yoke.x*20)+'px,'+(yoke.y*13)+'px) rotate('+(yoke.x*30)+'deg)';
+  if(audio&&engOsc){
+    engOsc.frequency.value=42+st.throttle*58;
+    engGain.gain.value=0.025+st.throttle*0.055;
+    windGain.gain.value=Math.min(0.09,st.speed*0.0016);
+  }
   if(msgT>0){msgT-=dt;if(msgT<=0)msgEl.textContent=st.onGround?'Gases a fondo; a 50 kt tira del mando hacia ti':'Vuela la isla y aterriza en una pista';}
   renderer.render(scene,camera);
 }
