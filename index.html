@@ -355,6 +355,7 @@
 
     <div class="actions">
       <button type="button" class="btn-add" id="btn-add"><span class="plus">+</span> Añadir gasto</button>
+      <button type="button" class="btn-budget" id="btn-voice">🎤 Añadir gasto por voz</button>
       <button type="button" class="btn-budget" id="btn-go-budget">Ver y editar presupuesto</button>
     </div>
 
@@ -1045,6 +1046,143 @@
     closeExpense();
     renderHome();
     toast("Gasto borrado.");
+  });
+
+  /* ---------- voz: gasto directo ---------- */
+  function normTxt(s){
+    return (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  }
+  var NUM_WORDS = {
+    cero:0, un:1, uno:1, una:1, dos:2, tres:3, cuatro:4, cinco:5, seis:6, siete:7,
+    ocho:8, nueve:9, diez:10, once:11, doce:12, trece:13, catorce:14, quince:15,
+    dieciseis:16, diecisiete:17, dieciocho:18, diecinueve:19, veinte:20,
+    veintiuno:21, veintidos:22, veintitres:23, veinticuatro:24, veinticinco:25,
+    veintiseis:26, veintisiete:27, veintiocho:28, veintinueve:29, treinta:30,
+    cuarenta:40, cincuenta:50, sesenta:60, setenta:70, ochenta:80, noventa:90,
+    cien:100, ciento:100, doscientos:200, trescientos:300, cuatrocientos:400,
+    quinientos:500, seiscientos:600, setecientos:700, ochocientos:800, novecientos:900
+  };
+  function wordsToNumber(tokens){
+    var total = 0, current = 0, found = false;
+    for(var i = 0; i < tokens.length; i++){
+      var t = tokens[i];
+      if(t === "y") continue;
+      if(t === "mil"){ current = (current || 1) * 1000; found = true; continue; }
+      if(NUM_WORDS.hasOwnProperty(t)){ current += NUM_WORDS[t]; found = true; continue; }
+      break;
+    }
+    total += current;
+    return found ? total : null;
+  }
+  function parseVoiceAmount(text){
+    var t = normTxt(text).replace(/€/g, " euros ");
+    var m = t.match(/(\d+(?:[.,]\d{1,2})?)\s*(?:euros?|€)?(?:\s*(?:con|y|,)\s*(\d{1,2})\s*(?:centimos?)?)?/);
+    if(m && /\d/.test(m[0])){
+      var whole = parseFloat(m[1].replace(",", "."));
+      if(m[2] && m[1].indexOf(",") < 0 && m[1].indexOf(".") < 0){
+        return whole + parseInt(m[2], 10) / 100;
+      }
+      return whole;
+    }
+    var tokens = t.replace(/[^a-zñ\s]/g, " ").split(/\s+/).filter(Boolean);
+    for(var i = 0; i < tokens.length; i++){
+      if(NUM_WORDS.hasOwnProperty(tokens[i]) || tokens[i] === "mil"){
+        var rest = tokens.slice(i);
+        var euros = wordsToNumber(rest);
+        if(euros == null) return null;
+        var conIdx = rest.indexOf("con");
+        if(conIdx > 0){
+          var cents = wordsToNumber(rest.slice(conIdx + 1));
+          if(cents != null && cents < 100) return euros + cents / 100;
+        }
+        return euros;
+      }
+    }
+    return null;
+  }
+  var VOICE_SYNONYMS = {
+    comida: ["comida","supermercado","mercadona","compra","restaurante","cafe","cena","almuerzo","desayuno","bar","panaderia","fruteria"],
+    gasolina: ["gasolina","diesel","gasoil","combustible","repostar","repostaje"],
+    ocio: ["ocio","cine","cerveza","copas","concierto","juego","videojuego","netflix","spotify"],
+    hipoteca: ["hipoteca"],
+    hogar: ["hogar","casa","luz","agua","internet","electricidad","gas","alquiler","limpieza"],
+    transporte: ["transporte","taxi","tren","bus","autobus","metro","peaje","parking","aparcamiento","uber","cabify"],
+    salud: ["salud","farmacia","medico","dentista","optica","gimnasio"],
+    otros: ["otros","otro"]
+  };
+  function voiceCategory(text){
+    var t = " " + normTxt(text) + " ";
+    var best = null;
+    data.categories.forEach(function(c){
+      var name = normTxt(c.name);
+      if(t.indexOf(name) >= 0) best = c;
+    });
+    if(best) return best;
+    for(var key in VOICE_SYNONYMS){
+      var words = VOICE_SYNONYMS[key];
+      for(var i = 0; i < words.length; i++){
+        if(t.indexOf(words[i]) >= 0){
+          var cat = null;
+          data.categories.forEach(function(c){ if(normTxt(c.name) === key) cat = c; });
+          if(cat) return cat;
+        }
+      }
+    }
+    var otros = null;
+    data.categories.forEach(function(c){ if(normTxt(c.name) === "otros") otros = c; });
+    return otros || data.categories[0];
+  }
+  var voiceBtn = $("btn-voice");
+  var recognizing = false;
+  voiceBtn.addEventListener("click", function(){
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if(!SR){
+      toast("Este navegador no permite dictar. Prueba abriendo la app desde Safari o Chrome.");
+      return;
+    }
+    if(recognizing) return;
+    var rec = new SR();
+    rec.lang = "es-ES";
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    recognizing = true;
+    voiceBtn.textContent = "🎤 Escuchando… di el gasto";
+    rec.onresult = function(ev){
+      var said = ev.results[0][0].transcript.trim();
+      var amount = parseVoiceAmount(said);
+      if(!(amount > 0)){
+        toast("No he entendido el importe en «" + said + "». Prueba: «doce euros de gasolina».");
+        return;
+      }
+      amount = Math.round(amount * 100) / 100;
+      var cat = voiceCategory(said);
+      data.expenses.push({
+        id: uid(), amount: amount, categoryId: cat.id,
+        note: said, date: todayISO(), createdAt: Date.now()
+      });
+      saveData();
+      viewMonth = todayISO().slice(0,7);
+      renderHome();
+      toast("🎤 " + eur.format(amount) + " en " + cat.name + ".");
+    };
+    rec.onerror = function(ev){
+      if(ev.error === "not-allowed" || ev.error === "service-not-allowed"){
+        toast("Sin permiso de micrófono. Actívalo para esta web en los ajustes del navegador.");
+      }else if(ev.error === "no-speech"){
+        toast("No he oído nada. Toca el micro y di el gasto.");
+      }else{
+        toast("No he podido escuchar. Inténtalo otra vez.");
+      }
+    };
+    rec.onend = function(){
+      recognizing = false;
+      voiceBtn.textContent = "🎤 Añadir gasto por voz";
+    };
+    try{ rec.start(); }catch(e){
+      recognizing = false;
+      voiceBtn.textContent = "🎤 Añadir gasto por voz";
+      toast("No he podido abrir el micrófono.");
+    }
   });
 
   /* ---------- budget ---------- */
