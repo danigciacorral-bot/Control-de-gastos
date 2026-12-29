@@ -169,11 +169,15 @@
     ctx.beginPath();ctx.ellipse(0,-8*u,3.6*u,7.5*u,0,0,Math.PI*2);ctx.fill();
     ctx.fillStyle='rgba(255,255,255,.75)';
     ctx.beginPath();ctx.ellipse(-1.3*u,-11.5*u,1.1*u,3.2*u,-0.25,0,Math.PI*2);ctx.fill();
-    /* morro y hélice difuminada */
-    ctx.fillStyle='rgba(30,30,40,.35)';
-    ctx.beginPath();ctx.ellipse(0,-23*u,13*u,2.1*u,0,0,Math.PI*2);ctx.fill();
+    /* morro puntiagudo de reactor */
     ctx.fillStyle='#22223b';
-    ctx.beginPath();ctx.arc(0,-23*u,2.6*u,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(0,-27*u);ctx.lineTo(2.2*u,-20*u);ctx.lineTo(-2.2*u,-20*u);
+    ctx.closePath();ctx.fill();
+    /* tomas de aire laterales */
+    ctx.fillStyle='rgba(20,30,50,.85)';
+    ctx.beginPath();ctx.ellipse(-6.4*u,3*u,2.2*u,5.5*u,0.15,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.ellipse(6.4*u,3*u,2.2*u,5.5*u,-0.15,0,Math.PI*2);ctx.fill();
     ctx.restore();
   }
   function hit(a,b){var dx=a.x-b.x,dy=a.y-b.y,rr=a.r+b.r;return dx*dx+dy*dy<rr*rr;}
