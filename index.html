@@ -1132,6 +1132,60 @@
     data.categories.forEach(function(c){ if(normTxt(c.name) === "otros") otros = c; });
     return otros || data.categories[0];
   }
+  function parseVoiceExpenses(text){
+    var t = normTxt(text).replace(/€/g, " euros ");
+    var hits = [];
+    var re = /(\d+(?:[.,]\d{1,2})?)(?:\s*(?:euros?))?(?:\s*(?:con)\s*(\d{1,2})\s*(?:centimos?)?)?/g;
+    var m;
+    while((m = re.exec(t)) !== null){
+      var amt = parseFloat(m[1].replace(",", "."));
+      if(m[2] && m[1].indexOf(",") < 0 && m[1].indexOf(".") < 0) amt += parseInt(m[2], 10) / 100;
+      if(amt > 0) hits.push({index: m.index, amount: amt});
+    }
+    if(!hits.length){
+      var tokens = t.replace(/[^a-zñ\s]/g, " ").split(/\s+/).filter(Boolean);
+      var pos = 0;
+      for(var i = 0; i < tokens.length; i++){
+        var at = t.indexOf(tokens[i], pos);
+        if(NUM_WORDS.hasOwnProperty(tokens[i]) || tokens[i] === "mil"){
+          var rest = tokens.slice(i);
+          var euros = wordsToNumber(rest);
+          if(euros != null && euros > 0){
+            var cents = 0;
+            var consumed = 0;
+            while(consumed < rest.length &&
+                  (NUM_WORDS.hasOwnProperty(rest[consumed]) || rest[consumed] === "mil" ||
+                   rest[consumed] === "y" || rest[consumed] === "euros" || rest[consumed] === "euro")){
+              consumed++;
+            }
+            if(rest[consumed] === "con"){
+              var c = wordsToNumber(rest.slice(consumed + 1));
+              if(c != null && c < 100) cents = c / 100;
+            }
+            hits.push({index: at, amount: euros + cents});
+            var skip = 0;
+            while(i + skip < tokens.length &&
+                  (NUM_WORDS.hasOwnProperty(tokens[i + skip]) || tokens[i + skip] === "mil" ||
+                   tokens[i + skip] === "y" || tokens[i + skip] === "con" ||
+                   tokens[i + skip] === "euros" || tokens[i + skip] === "euro" ||
+                   tokens[i + skip] === "centimos")){
+              skip++;
+            }
+            i += Math.max(0, skip - 1);
+          }
+        }
+        pos = at + tokens[i].length;
+      }
+    }
+    var out = [];
+    for(var h = 0; h < hits.length; h++){
+      var start = hits[h].index;
+      var end = (h + 1 < hits.length) ? hits[h + 1].index : t.length;
+      var segment = t.slice(start, end).replace(/^[\s,;y]+|[\s,;]+$/g, "").trim();
+      out.push({amount: Math.round(hits[h].amount * 100) / 100, segment: segment});
+    }
+    return out;
+  }
   var voiceBtn = $("btn-voice");
   var recognizing = false;
   voiceBtn.addEventListener("click", function(){
@@ -1151,21 +1205,24 @@
     rec.onresult = function(ev){
       try{ rec.stop(); }catch(e){}
       var said = ev.results[0][0].transcript.trim();
-      var amount = parseVoiceAmount(said);
-      if(!(amount > 0)){
+      var items = parseVoiceExpenses(said);
+      if(!items.length){
         toast("No he entendido el importe en «" + said + "». Prueba: «doce euros de gasolina».");
         return;
       }
-      amount = Math.round(amount * 100) / 100;
-      var cat = voiceCategory(said);
-      data.expenses.push({
-        id: uid(), amount: amount, categoryId: cat.id,
-        note: said, date: todayISO(), createdAt: Date.now()
+      var summary = [];
+      items.forEach(function(it){
+        var cat = voiceCategory(it.segment);
+        data.expenses.push({
+          id: uid(), amount: it.amount, categoryId: cat.id,
+          note: it.segment, date: todayISO(), createdAt: Date.now()
+        });
+        summary.push(eur.format(it.amount) + " " + cat.name);
       });
       saveData();
       viewMonth = todayISO().slice(0,7);
       renderHome();
-      toast("🎤 " + eur.format(amount) + " en " + cat.name + ".");
+      toast("🎤 Apuntado: " + summary.join(" · ") + ".");
     };
     rec.onerror = function(ev){
       if(ev.error === "not-allowed" || ev.error === "service-not-allowed"){
