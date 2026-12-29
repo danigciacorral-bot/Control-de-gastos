@@ -1199,7 +1199,7 @@ function showMsg(t){
   msgEl.classList.remove('msgHidden');
   msgUntil=performance.now()+(t.indexOf('Accidente')===0?9000:4500);
 }
-var view='outside',camYaw=0,camPitch=0.15,camDist=14.5;
+var view='outside',camYaw=0,camPitch=0.15,camDist=14.5,lookYaw=0,lookPitch=0,lastTapAt=0;
 var camPos=null,camLook=null;
 var paused=false;
 
@@ -1405,10 +1405,20 @@ renderer.domElement.addEventListener('pointerdown',function(e){
   orbitId=e.pointerId;lastOX=e.clientX;lastOY=e.clientY;
 });
 renderer.domElement.addEventListener('pointermove',function(e){
-  if(e.pointerId!==orbitId||view!=='outside')return;
-  camYaw+=(e.clientX-lastOX)*0.008;
-  camPitch=clamp(camPitch+(e.clientY-lastOY)*0.006,-0.15,1.25);
+  if(e.pointerId!==orbitId)return;
+  if(view==='outside'){
+    camYaw+=(e.clientX-lastOX)*0.008;
+    camPitch=clamp(camPitch+(e.clientY-lastOY)*0.006,-0.15,1.25);
+  }else{
+    lookYaw=clamp(lookYaw-(e.clientX-lastOX)*0.005,-2.4,2.4);
+    lookPitch=clamp(lookPitch-(e.clientY-lastOY)*0.004,-0.9,0.9);
+  }
   lastOX=e.clientX;lastOY=e.clientY;
+});
+renderer.domElement.addEventListener('pointerdown',function(e){
+  var now=performance.now();
+  if(view!=='outside'&&now-lastTapAt<320){lookYaw=0;lookPitch=0;}
+  lastTapAt=now;
 });
 ['pointerup','pointercancel','lostpointercapture'].forEach(function(ev){
   renderer.domElement.addEventListener(ev,function(e){if(e.pointerId===orbitId)orbitId=null;});
@@ -1875,7 +1885,7 @@ var spdEl=document.getElementById('spd'),altEl=document.getElementById('alt'),
     warnEl=document.getElementById('warn'),stallEl=document.getElementById('stallLamp'),
     slipBallEl=document.getElementById('slipBall'),
     flapBarEl=document.getElementById('flapBar'),trimMarkEl=document.getElementById('trimMark');
-var _seat=new THREE.Vector3(),_want=new THREE.Vector3(),_wantLook=new THREE.Vector3();
+var _seat=new THREE.Vector3(),_want=new THREE.Vector3(),_wantLook=new THREE.Vector3(),_lookQ=new THREE.Quaternion(),_lookE=new THREE.Euler();
 var lastWarn='',uiAirborne=false;
 function render(dt){
   plane.position.copy(st.pos);
@@ -1908,8 +1918,9 @@ function render(dt){
     setCockpitVisibility(true);
     _seat.set(-0.27,0.86,-1.00).applyQuaternion(st.quat);
     camera.position.set(st.x+_seat.x+shakeX*0.4,st.y+_seat.y+shakeY*0.4,st.z+_seat.z);
-    camera.quaternion.copy(st.quat);
-    camera.rotateX(-0.02);
+    _lookE.set(-0.02+lookPitch,lookYaw,0,'YXZ');
+    _lookQ.setFromEuler(_lookE);
+    camera.quaternion.copy(st.quat).multiply(_lookQ);
   }
   var targetFov=60+Math.min(9,st.tas*0.14);
   if(Math.abs(camera.fov-targetFov)>0.05){camera.fov+=(targetFov-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix();}
