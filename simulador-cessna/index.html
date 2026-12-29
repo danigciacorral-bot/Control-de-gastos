@@ -81,7 +81,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#87b7dd;font-family:-a
 #aiFixed{position:absolute;left:50%;top:50%;width:56%;height:4px;margin:-2px 0 0 -28%;background:#ffd60a;border-radius:2px;z-index:2}
 #cockpitYoke{position:absolute;left:50%;bottom:2%;width:190px;height:118px;margin-left:-95px;filter:drop-shadow(0 8px 14px rgba(0,0,0,.55))}
 #rotate{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:#0a1626;text-align:center;padding:30px;font-size:22px;font-weight:800}
-@media (orientation:portrait){#rotate{display:flex}}
+@media (orientation:portrait){
+  #rotate{display:none}
+  body{position:absolute;top:0;left:100vw;width:100vh;height:100vw;
+    transform:rotate(90deg);transform-origin:top left;overflow:hidden}
+  .inst{width:15.5vw;height:15.5vw}
+}
 
 /* cabina detallada */
 #cockpit .panel{background:linear-gradient(180deg,#454f5a,#252d36 16%,#161d25),repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 2px,transparent 2px 5px);box-shadow:inset 0 2px 0 rgba(255,255,255,.18),inset 0 -18px 30px rgba(0,0,0,.45)}
@@ -201,7 +206,9 @@ body.cockpit.airborne #pedals{transform:translateX(-50%) scale(.72)}
 <script>
 (function(){
 'use strict';
-var W=function(){return innerWidth;},H=function(){return innerHeight;};
+var isPortrait=function(){return innerHeight>innerWidth;};
+var W=function(){return isPortrait()?innerHeight:innerWidth;};
+var H=function(){return isPortrait()?innerWidth:innerHeight;};
 var scene=new THREE.Scene();
 scene.fog=new THREE.Fog(0xc7dcea,1100,6800);
 var camera=new THREE.PerspectiveCamera(62,W()/H(),0.1,16000);
@@ -303,7 +310,7 @@ function instanced(geo,mat,items,opts){
 }
 function applyQuality(){
   renderer.setPixelRatio(quality.dpr);
-  renderer.setSize(innerWidth,innerHeight);
+  renderer.setSize(W(),H());
   if(typeof cloudGroup!=='undefined')cloudGroup.children.forEach(function(c,i){c.visible=quality.level<2||i%2===0;});
   if(typeof treeCanopy!=='undefined'&&treeCanopy)treeCanopy.count=Math.floor(treeCanopy.userData.full*(quality.level>=2?0.62:1));
 }
@@ -1277,8 +1284,10 @@ yokeZone.addEventListener('pointerdown',function(e){
 yokeZone.addEventListener('pointermove',function(e){
   if(e.pointerId!==yokeId)return;
   /* arrastre relativo: recorrido completo 72 px horizontal, 58 vertical */
-  yoke.x=clamp(yokeBaseX+(e.clientX-yokeStartX)/72,-1,1);
-  yoke.y=clamp(yokeBaseY+(e.clientY-yokeStartY)/58,-1,1);
+  var gdx=isPortrait()?(e.clientY-yokeStartY):(e.clientX-yokeStartX);
+  var gdy=isPortrait()?-(e.clientX-yokeStartX):(e.clientY-yokeStartY);
+  yoke.x=clamp(yokeBaseX+gdx/72,-1,1);
+  yoke.y=clamp(yokeBaseY+gdy/58,-1,1);
   yokeVisual();
 });
 ['pointerup','pointercancel','lostpointercapture'].forEach(function(ev){
@@ -1297,7 +1306,7 @@ function setThrottle(v){
 var thrId=null;
 function thrMove(e){
   var r=track.getBoundingClientRect();
-  var v=1-(e.clientY-r.top)/r.height;
+  var v=isPortrait()?(e.clientX-r.left)/r.width:1-(e.clientY-r.top)/r.height;
   if(v>0.93)v=1;if(v<0.07)v=0;
   setThrottle(v);
 }
@@ -1462,12 +1471,14 @@ renderer.domElement.addEventListener('pointerdown',function(e){
 });
 renderer.domElement.addEventListener('pointermove',function(e){
   if(e.pointerId!==orbitId)return;
+  var odx=isPortrait()?(e.clientY-lastOY):(e.clientX-lastOX);
+  var ody=isPortrait()?-(e.clientX-lastOX):(e.clientY-lastOY);
   if(view==='outside'){
-    camYaw+=(e.clientX-lastOX)*0.008;
-    camPitch=clamp(camPitch+(e.clientY-lastOY)*0.006,-0.15,1.25);
+    camYaw+=odx*0.008;
+    camPitch=clamp(camPitch+ody*0.006,-0.15,1.25);
   }else{
-    lookYaw=clamp(lookYaw-(e.clientX-lastOX)*0.005,-2.4,2.4);
-    lookPitch=clamp(lookPitch-(e.clientY-lastOY)*0.004,-0.9,0.9);
+    lookYaw=clamp(lookYaw-odx*0.005,-2.4,2.4);
+    lookPitch=clamp(lookPitch-ody*0.004,-0.9,0.9);
   }
   lastOX=e.clientX;lastOY=e.clientY;
 });
@@ -2103,7 +2114,7 @@ function frame(now){
   requestAnimationFrame(frame);
   var rawMs=now-last;last=now;
   var portrait=innerHeight>innerWidth;
-  if(paused||portrait){acc=0;render(0.016);return;}
+  if(paused){acc=0;render(0.016);return;}
   adaptQuality(rawMs);
   var dt=Math.min(0.05,rawMs/1000);
   acc=clamp(acc+dt,0,0.05);
