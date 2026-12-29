@@ -13,10 +13,10 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#87b7dd;font-family:-apple-system,system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
 #scene{position:fixed;inset:0}
-#hud{position:fixed;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:5}
-.chip{background:rgba(5,15,30,.62);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:6px 12px;font-family:ui-monospace,Menlo,monospace;font-weight:700;font-size:15px;letter-spacing:1px;white-space:nowrap}
-#msg{position:fixed;top:calc(env(safe-area-inset-top) + 52px);left:50%;transform:translateX(-50%);background:rgba(5,15,30,.55);border-radius:10px;padding:6px 14px;font-weight:700;z-index:5;white-space:nowrap}
-#viewBtn{position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 12px);z-index:6;border:1px solid rgba(255,255,255,.35);background:rgba(5,15,30,.65);color:#fff;border-radius:12px;padding:10px 14px;font-size:15px;font-weight:800}
+#hud{position:fixed;top:calc(env(safe-area-inset-top) + 8px);left:calc(env(safe-area-inset-left) + 64px);display:flex;gap:6px;z-index:5;opacity:.92}
+.chip{background:rgba(5,15,30,.45);border:0;border-radius:8px;padding:4px 8px;font-family:ui-monospace,Menlo,monospace;font-weight:700;font-size:13px;letter-spacing:1px;white-space:nowrap}
+#msg{position:fixed;top:calc(env(safe-area-inset-top) + 42px);font-size:13px;opacity:.92;left:50%;transform:translateX(-50%);background:rgba(5,15,30,.55);border-radius:10px;padding:6px 14px;font-weight:700;z-index:5;white-space:nowrap}
+#viewBtn{position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 12px);z-index:6;border:1px solid rgba(255,255,255,.35);background:rgba(5,15,30,.65);color:#fff;border-radius:12px;padding:8px 10px;font-size:13px;font-weight:800;opacity:.85}
 #resetBtn{position:fixed;top:calc(env(safe-area-inset-top) + 8px);left:calc(env(safe-area-inset-left) + 12px);z-index:6;border:1px solid rgba(255,255,255,.35);background:rgba(5,15,30,.65);color:#fff;border-radius:12px;padding:10px 14px;font-size:15px;font-weight:800}
 /* mando tipo yoke */
 #yokeZone{position:fixed;left:calc(env(safe-area-inset-left) + 18px);bottom:calc(env(safe-area-inset-bottom) + 16px);width:228px;height:196px;z-index:6}
@@ -28,9 +28,17 @@ html,body{margin:0;height:100%;overflow:hidden;background:#87b7dd;font-family:-a
 #pedals{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:6;display:flex;gap:16px;align-items:flex-end}
 #pedals button{width:74px;height:44px;border-radius:10px;border:2px solid rgba(255,255,255,.4);background:rgba(5,15,30,.55);color:#fff;font-weight:900}
 #pedals button.on{background:#1d5fae}
-#soundBtn{position:fixed;top:calc(env(safe-area-inset-top) + 56px);right:calc(env(safe-area-inset-right) + 12px);z-index:6;border:1px solid rgba(255,255,255,.35);background:rgba(5,15,30,.65);color:#fff;border-radius:12px;padding:9px 12px;font-weight:800}
+#soundBtn{position:fixed;top:calc(env(safe-area-inset-top) + 50px);opacity:.8;right:calc(env(safe-area-inset-right) + 12px);z-index:6;border:1px solid rgba(255,255,255,.35);background:rgba(5,15,30,.65);color:#fff;border-radius:12px;padding:9px 12px;font-weight:800}
 #brakeBtn{position:fixed;left:calc(env(safe-area-inset-left) + 262px);bottom:calc(env(safe-area-inset-bottom) + 22px);z-index:6;border:2px solid rgba(255,255,255,.45);background:rgba(5,15,30,.65);color:#fff;border-radius:14px;padding:16px 14px;font-size:14px;font-weight:900;letter-spacing:1px}
 #brakeBtn.on{background:#c1121f;border-color:#ffb3ba}
+#menuBtn{position:fixed;left:calc(env(safe-area-inset-left) + 14px);top:calc(env(safe-area-inset-top) + 52px);z-index:7;width:42px;height:42px;border-radius:50%;border:0;background:rgba(5,15,30,.5);color:#fff;font-size:19px}
+body:not(.showMore) #trim,body:not(.showMore) #pedals,body:not(.showMore) #brakeBtn{display:none}
+#trim{left:calc(env(safe-area-inset-left) + 14px)!important;bottom:calc(env(safe-area-inset-bottom) + 150px)!important;opacity:.9}
+#brakeBtn{left:calc(env(safe-area-inset-left) + 92px)!important;bottom:calc(env(safe-area-inset-bottom) + 150px)!important;padding:10px!important;font-size:11px!important}
+#pedals{bottom:calc(env(safe-area-inset-bottom) + 150px)!important;opacity:.9}
+#yokeZone{opacity:.88}
+#flaps{opacity:.9}
+#flaps button{width:48px;padding:6px 0;font-size:13px}
 /* gases */
 #throttleZone{position:fixed;right:calc(env(safe-area-inset-right) + 22px);bottom:calc(env(safe-area-inset-bottom) + 18px);width:64px;height:196px;z-index:6;text-align:center}
 #throttleTrack{position:relative;width:22px;height:158px;margin:0 auto;border-radius:11px;background:linear-gradient(180deg,#e63946,#222 55%);border:2px solid rgba(255,255,255,.5)}
@@ -101,6 +109,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#87b7dd;font-family:-a
   <div id="yokeLabel">MANDO</div>
 </div>
 
+<button id="menuBtn" type="button" aria-label="Más controles">⚙</button>
 <button id="soundBtn" type="button">🔇 Sonido</button>
 <div id="trim"><div class="lab">TRIM</div><button id="trimUp" type="button">▲</button><button id="trimDown" type="button">▼</button></div>
 <div id="pedals"><button id="rudL" type="button">◀ TIMÓN</button><button id="rudR" type="button">TIMÓN ▶</button></div>
@@ -406,6 +415,7 @@ viewBtn.addEventListener('click',function(){
 });
 document.getElementById('resetBtn').addEventListener('click',reset);
 var brakeBtn=document.getElementById('brakeBtn');
+document.getElementById('menuBtn').addEventListener('click',function(){document.body.classList.toggle('showMore');});
 document.getElementById('trimUp').addEventListener('click',function(){st.trim=Math.min(1,st.trim+0.2);showMsg('Trim morro arriba '+Math.round(st.trim*100)+'%');});
 document.getElementById('trimDown').addEventListener('click',function(){st.trim=Math.max(-1,st.trim-0.2);showMsg('Trim morro abajo '+Math.round(st.trim*100)+'%');});
 [['rudL',-1],['rudR',1]].forEach(function(pair){
@@ -496,8 +506,9 @@ function step(dt){
     st.gamma=0;
     if(kt>4)st.heading+=yoke.x*0.35*dt*Math.min(1,kt/30);
   }else{
-    st.pitch+=(yoke.y*0.55+st.trim*0.16)*authority*dt;
-    st.roll+=yoke.x*1.45*authority*dt;
+    st.pitch+=(yoke.y*0.42+st.trim*0.12)*authority*dt;
+    st.roll+=yoke.x*1.05*authority*dt;
+    if(Math.abs(yoke.x)<0.08&&Math.abs(st.roll)<1.2)st.roll+=(0-st.roll)*Math.min(1,dt*0.55);
     if(st.pitch>Math.PI)st.pitch-=Math.PI*2;
     if(st.pitch<-Math.PI)st.pitch+=Math.PI*2;
     if(st.roll>Math.PI)st.roll-=Math.PI*2;
@@ -513,7 +524,7 @@ function step(dt){
     }
   }else{
     st.airT+=dt;
-    var targetGamma=st.pitch-0.06;
+    var targetGamma=st.pitch*0.62-0.04;
     if(!liftOk){
       /* pérdida: cae el morro, se hunde y se cae un ala */
       targetGamma=-0.55;
