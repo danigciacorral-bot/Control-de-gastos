@@ -297,7 +297,7 @@ scene.add(plane);
 var st={};
 function reset(){
   st={x:-300,y:runways[0].y+1.7,z:420,heading:Math.PI/2,pitch:0,roll:0,
-      speed:0,vs:0,throttle:0,flaps:0,onGround:true,crashed:false,airT:0};
+      speed:0,vs:0,throttle:0,flaps:0,onGround:true,crashed:false,airT:0,gamma:0,stallSide:1};
   setThrottle(0);setFlaps(0);
   showMsg('Gases a fondo y a 50 kt tira del mando hacia ti');
 }
@@ -398,15 +398,22 @@ function step(dt){
   var kt=st.speed/KT;
   var stallKt=44-flapLift;
   var authority=Math.min(1,Math.max(0.12,(kt-14)/34));
-  /* mando: abajo = morro arriba */
-  var targetPitch=st.onGround?Math.max(0,yoke.y)*0.20*(kt>38?1:0.2):yoke.y*0.40;
-  st.pitch+=(targetPitch-st.pitch)*Math.min(1,dt*1.7*authority+(st.onGround?dt*1.6:0));
-  var targetRoll=yoke.x*0.95*authority;
-  st.roll+=(targetRoll-st.roll)*Math.min(1,dt*2.0);
-  if(!st.onGround){
-    st.heading+=Math.tan(st.roll)*9.81/Math.max(18,st.speed)*dt;
-  }else if(kt>4){
-    st.heading+=yoke.x*0.35*dt*Math.min(1,kt/30);
+  /* mando invertido real: tirar sube, empujar baja; tonel y looping completos */
+  if(st.onGround){
+    var targetPitch=Math.max(0,yoke.y)*0.20*(kt>38?1:0.2);
+    st.pitch+=(targetPitch-st.pitch)*Math.min(1,dt*1.8);
+    st.roll+=(0-st.roll)*Math.min(1,dt*3);
+    st.gamma=0;
+    if(kt>4)st.heading+=yoke.x*0.35*dt*Math.min(1,kt/30);
+  }else{
+    st.pitch+=yoke.y*1.05*authority*dt;
+    st.roll+=yoke.x*2.35*authority*dt;
+    if(st.pitch>Math.PI)st.pitch-=Math.PI*2;
+    if(st.pitch<-Math.PI)st.pitch+=Math.PI*2;
+    if(st.roll>Math.PI)st.roll-=Math.PI*2;
+    if(st.roll<-Math.PI)st.roll+=Math.PI*2;
+    /* viraje por sustentación inclinada */
+    st.heading+=Math.sin(st.roll)*9.81/Math.max(16,st.speed)*Math.cos(st.gamma)*dt;
   }
   var liftOk=kt>stallKt;
   if(st.onGround){
@@ -416,14 +423,26 @@ function step(dt){
     }
   }else{
     st.airT+=dt;
-    var climb=Math.sin(st.pitch)*st.speed;
-    if(!liftOk)climb-=(stallKt-kt)*0.22;
-    climb+=(st.throttle-0.5)*3.0-(st.flaps*0.05);
-    st.vs+=(climb-st.vs)*Math.min(1,dt*1.15);
-    if(kt<stallKt&&kt>10)showMsg('¡Pérdida! Baja el morro y gases');
+    var targetGamma=st.pitch-0.06;
+    if(!liftOk){
+      /* pérdida: cae el morro, se hunde y se cae un ala */
+      targetGamma=-0.55;
+      st.pitch+=(-0.5-st.pitch)*Math.min(1,dt*0.9);
+      st.roll+=st.stallSide*0.55*dt;
+      if(kt>10)showMsg('¡PÉRDIDA! Empuja el mando y gases a fondo');
+    }else if(Math.random()<dt*0.2){
+      st.stallSide=Math.random()<0.5?-1:1;
+    }
+    st.gamma+=(targetGamma-st.gamma)*Math.min(1,dt*(liftOk?1.5:0.8));
+    var climb=Math.sin(st.gamma)*st.speed;
+    if(!liftOk)climb-=(stallKt-kt)*0.30;
+    climb+=(st.throttle-0.5)*1.1-(st.flaps*0.04);
+    /* invertido: la sustentación tira hacia el suelo */
+    climb+=Math.cos(st.roll)<0?Math.cos(st.roll)*2.4:0;
+    st.vs+=(climb-st.vs)*Math.min(1,dt*1.4);
   }
-  st.x+=Math.sin(st.heading)*Math.cos(st.pitch)*st.speed*dt;
-  st.z+=-Math.cos(st.heading)*Math.cos(st.pitch)*st.speed*dt;
+  st.x+=Math.sin(st.heading)*Math.cos(st.gamma)*st.speed*dt;
+  st.z+=-Math.cos(st.heading)*Math.cos(st.gamma)*st.speed*dt;
   st.y+=st.vs*dt;
   var ground=Math.max(terrainH(st.x,st.z),0.4);
   var rw=onRunway(st.x,st.z);
@@ -475,12 +494,10 @@ function render(dt){
     camPos=null;camLook=null;
     plane.visible=false;
     camera.position.set(st.x,st.y+1.05,st.z);
-    var look=new THREE.Vector3(
-      st.x+Math.sin(st.heading)*Math.cos(st.pitch)*60,
-      st.y+1.05+Math.sin(st.pitch)*60,
-      st.z-Math.cos(st.heading)*Math.cos(st.pitch)*60);
-    camera.lookAt(look);
-    camera.rotateZ(-st.roll);
+    camera.rotation.order='YXZ';
+    camera.rotation.y=-st.heading;
+    camera.rotation.x=st.pitch;
+    camera.rotation.z=-st.roll;
   }
   var kt=Math.round(st.speed/KT);
   var ft=Math.max(0,Math.round((st.y-4.25)*3.281));
