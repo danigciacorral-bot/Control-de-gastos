@@ -22,6 +22,8 @@
   #overlay p{margin:0;opacity:.92;max-width:330px;line-height:1.5}
   #btn{border:0;border-radius:999px;padding:16px 34px;font-size:19px;font-weight:800;background:#ffb703;color:#1a1200;cursor:pointer}
   #btn:active{transform:scale(.97)}
+  #joy{position:fixed;right:20px;bottom:calc(env(safe-area-inset-bottom) + 20px);width:112px;height:112px;border-radius:50%;background:rgba(255,255,255,.10);border:2px solid rgba(255,255,255,.35);touch-action:none}
+  #stick{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffffff,#9db8d6 55%,#4a6b94);box-shadow:0 5px 16px rgba(0,0,0,.5)}
   .hidden{display:none!important}
 </style>
 </head>
@@ -29,6 +31,7 @@
 <canvas id="game"></canvas>
 <div id="hud"><span id="score">0</span><span id="lives">❤️❤️❤️</span></div>
 <button id="fire" type="button" aria-label="Disparar">●</button>
+<div id="joy" aria-label="Joystick"><div id="stick"></div></div>
 <div id="overlay">
   <h1>✈️ Avión arcade</h1>
   <p id="msg">Mueve el avión con el dedo y mantén pulsado el botón rojo para disparar. Recoge power-ups: 🔫 arma, 🛡️ escudo, ❤️ vida y ⭐ puntos.</p>
@@ -78,7 +81,7 @@
     if(level>=3)pool.push(2,3);
     var t=TYPES[pool[Math.floor(Math.random()*pool.length)]];
     enemies.push({kind:t.kind,x:34+Math.random()*(W-68),y:-36,r:t.r,
-      vy:t.vy+level*11,vx:(Math.random()-0.5)*55,hp:t.hp,maxhp:t.hp,
+      vy:t.vy+level*17,vx:(Math.random()-0.5)*55,hp:t.hp,maxhp:t.hp,
       color:t.color,pts:t.pts,shoot:0.9+Math.random()*1.5,phase:Math.random()*6.28,tilt:0});
   }
   function explode(x,y,color,n){
@@ -107,6 +110,24 @@
   fireBtn.addEventListener('pointerdown',function(e){e.preventDefault();setFire(true);});
   ['pointerup','pointercancel','pointerleave'].forEach(function(ev){
     fireBtn.addEventListener(ev,function(){setFire(false);});
+  });
+  var joy=document.getElementById('joy'),stick=document.getElementById('stick');
+  var joyId=null,joyVec={x:0,y:0};
+  function joyMove(e){
+    var r=joy.getBoundingClientRect();
+    var dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
+    var d=Math.hypot(dx,dy),max=36;
+    if(d>max){dx=dx/d*max;dy=dy/d*max;}
+    stick.style.transform='translate('+dx+'px,'+dy+'px)';
+    joyVec={x:dx/max,y:dy/max};
+  }
+  joy.addEventListener('pointerdown',function(e){e.preventDefault();joyId=e.pointerId;joy.setPointerCapture(e.pointerId);joyMove(e);});
+  joy.addEventListener('pointermove',function(e){if(e.pointerId===joyId)joyMove(e);});
+  ['pointerup','pointercancel'].forEach(function(ev){
+    joy.addEventListener(ev,function(e){
+      if(e.pointerId!==joyId)return;
+      joyId=null;joyVec={x:0,y:0};stick.style.transform='';
+    });
   });
   window.addEventListener('keydown',function(e){
     if(e.code==='Space'){setFire(true);e.preventDefault();}
@@ -207,7 +228,7 @@
   function frame(now){
     if(!playing)return;
     var dt=Math.min(0.033,(now-last)/1000);last=now;
-    level=1+Math.floor(score/350);
+    level=1+Math.floor(score/250);
     if(shieldT>0)shieldT-=dt;
 
     ctx.save();
@@ -231,6 +252,10 @@
       ctx.fill();
     });
 
+    if(joyVec.x||joyVec.y){
+      player.tx=Math.max(26,Math.min(W-26,player.tx+joyVec.x*430*dt));
+      player.ty=Math.max(80,Math.min(H-46,player.ty+joyVec.y*430*dt));
+    }
     /* movimiento suave con inclinación tipo 3D */
     var px=player.x;
     player.x+=(player.tx-player.x)*Math.min(1,dt*11);
@@ -240,7 +265,7 @@
     player.tilt+=(targetTilt-player.tilt)*Math.min(1,dt*9);
 
     spawnT-=dt;
-    if(spawnT<=0){spawnEnemy();spawnT=Math.max(0.34,0.92-level*0.07);}
+    if(spawnT<=0){spawnEnemy();if(level>=4&&Math.random()<0.45)spawnEnemy();if(level>=7&&Math.random()<0.35)spawnEnemy();spawnT=Math.max(0.26,0.92-level*0.085);}
     shootT-=dt;
     if(firing&&shootT<=0){
       var offs=weapon===1?[0]:weapon===2?[-11,11]:weapon===3?[-14,0,14]:[-17,-6,6,17];
