@@ -204,23 +204,23 @@ function onRunway(x,z){
   return null;
 }
 /* árboles, casas, nubes */
-var treeGeo=new THREE.ConeGeometry(7,22,6),trunkGeo=new THREE.CylinderGeometry(1.4,1.8,7,5);
+var treeGeo=new THREE.ConeGeometry(5,15,7),trunkGeo=new THREE.CylinderGeometry(1.4,1.8,7,5);
 var treeMat=new THREE.MeshLambertMaterial({color:0x256b3a}),trunkMat=new THREE.MeshLambertMaterial({color:0x6b4a2b});
 for(var t=0;t<260;t++){
   var a=Math.random()*Math.PI*2,rr=250+Math.random()*1350;
   var tx=Math.cos(a)*rr,tz=Math.sin(a)*rr,th=terrainH(tx,tz);
   if(th<4||th>130||onRunway(tx,tz))continue;
-  var cone=new THREE.Mesh(treeGeo,treeMat);cone.position.set(tx,th+15,tz);scene.add(cone);
+  var cone=new THREE.Mesh(treeGeo,treeMat);cone.position.set(tx,th+10,tz);scene.add(cone);
   var trunk=new THREE.Mesh(trunkGeo,trunkMat);trunk.position.set(tx,th+3,tz);scene.add(trunk);
 }
 var houseMat=new THREE.MeshLambertMaterial({color:0xf2e8d8}),roofMat=new THREE.MeshLambertMaterial({color:0xb5523c});
 for(var hs=0;hs<26;hs++){
   var hx=180+Math.random()*420,hz=560+Math.random()*260,hh=terrainH(hx,hz);
   if(hh<3)continue;
-  var house=new THREE.Mesh(new THREE.BoxGeometry(18,11,15),houseMat);
-  house.position.set(hx,hh+5.5,hz);house.rotation.y=Math.random()*3;scene.add(house);
-  var roof=new THREE.Mesh(new THREE.ConeGeometry(15,8,4),roofMat);
-  roof.position.set(hx,hh+15,hz);roof.rotation.y=house.rotation.y+Math.PI/4;scene.add(roof);
+  var house=new THREE.Mesh(new THREE.BoxGeometry(13,7,11),houseMat);
+  house.position.set(hx,hh+3.5,hz);house.rotation.y=Math.random()*3;scene.add(house);
+  var roof=new THREE.Mesh(new THREE.ConeGeometry(10,5,4),roofMat);
+  roof.position.set(hx,hh+9.5,hz);roof.rotation.y=house.rotation.y+Math.PI/4;scene.add(roof);
 }
 var cloudMat=new THREE.MeshLambertMaterial({color:0xffffff,transparent:true,opacity:0.88});
 for(var cl=0;cl<34;cl++){
@@ -308,7 +308,7 @@ function reset(){
 }
 var msgEl=document.getElementById('msg'),msgT=0;
 function showMsg(t){msgEl.textContent=t;msgT=4;}
-var view='outside',camYaw=0,camPitch=0.32,camDist=26;
+var view='outside',camYaw=0,camPitch=0.17,camDist=19;
 var camPos=null,camLook=null;
 
 /* ---------- controles ---------- */
@@ -405,8 +405,8 @@ var KT=0.514; /* m/s por nudo */
 function step(dt){
   if(st.crashed)return;
   var flapLift=st.flaps*0.55,flapDrag=st.flaps*0.16;
-  var thrust=st.throttle*7.6;
-  var drag=0.00030*st.speed*st.speed+flapDrag*0.010*st.speed+(st.onGround?0.55:0)+(!st.onGround?Math.abs(Math.tan(st.roll))*0.35:0);
+  var thrust=st.throttle*4.6;
+  var drag=0.00155*st.speed*st.speed+flapDrag*0.010*st.speed+(st.onGround?0.55:0)+(!st.onGround?Math.abs(Math.tan(st.roll))*0.35:0);
   var gravAlong=-9.81*Math.sin(st.pitch);
   st.speed=Math.max(0,st.speed+(thrust-drag+gravAlong)*dt);
   if(st.onGround){
@@ -427,8 +427,8 @@ function step(dt){
     st.gamma=0;
     if(kt>4)st.heading+=yoke.x*0.35*dt*Math.min(1,kt/30);
   }else{
-    st.pitch+=yoke.y*1.05*authority*dt;
-    st.roll+=yoke.x*2.35*authority*dt;
+    st.pitch+=yoke.y*0.55*authority*dt;
+    st.roll+=yoke.x*1.45*authority*dt;
     if(st.pitch>Math.PI)st.pitch-=Math.PI*2;
     if(st.pitch<-Math.PI)st.pitch+=Math.PI*2;
     if(st.roll>Math.PI)st.roll-=Math.PI*2;
@@ -456,7 +456,7 @@ function step(dt){
     st.gamma+=(targetGamma-st.gamma)*Math.min(1,dt*(liftOk?1.5:0.8));
     var climb=Math.sin(st.gamma)*st.speed;
     if(!liftOk)climb-=(stallKt-kt)*0.30;
-    climb+=(st.throttle-0.5)*1.1-(st.flaps*0.04);
+    climb+=(st.throttle-0.55)*0.7-(st.flaps*0.04);
     /* invertido: la sustentación tira hacia el suelo */
     climb+=Math.cos(st.roll)<0?Math.cos(st.roll)*2.4:0;
     st.vs+=(climb-st.vs)*Math.min(1,dt*1.4);
@@ -519,7 +519,7 @@ function render(dt){
     camera.rotation.x=st.pitch;
     camera.rotation.z=-st.roll;
   }
-  var targetFov=62+Math.min(16,st.speed*0.22);
+  var targetFov=60+Math.min(9,st.speed*0.14);
   if(Math.abs(camera.fov-targetFov)>0.05){camera.fov+=(targetFov-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix();}
   var kt=Math.round(st.speed/KT);
   var ft=Math.max(0,Math.round((st.y-4.25)*3.281));
