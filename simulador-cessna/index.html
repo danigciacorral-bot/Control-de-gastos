@@ -297,7 +297,7 @@ scene.add(plane);
 var st={};
 function reset(){
   st={x:-300,y:runways[0].y+1.7,z:420,heading:Math.PI/2,pitch:0,roll:0,
-      speed:0,vs:0,throttle:0,flaps:0,onGround:true,crashed:false};
+      speed:0,vs:0,throttle:0,flaps:0,onGround:true,crashed:false,airT:0};
   setThrottle(0);setFlaps(0);
   showMsg('Gases a fondo y a 50 kt tira del mando hacia ti');
 }
@@ -403,9 +403,10 @@ function step(dt){
   if(st.onGround){
     st.vs=0;
     if(kt>47-flapLift&&st.pitch>0.05){
-      st.onGround=false;showMsg('¡En el aire! Sube a 70-80 kt');
+      st.onGround=false;st.airT=0;st.vs=Math.max(st.vs,1.2);showMsg('¡En el aire! Sube a 70-80 kt');
     }
   }else{
+    st.airT+=dt;
     var climb=Math.sin(st.pitch)*st.speed;
     if(!liftOk)climb-=(stallKt-kt)*0.22;
     climb+=(st.throttle-0.5)*3.0-(st.flaps*0.05);
@@ -420,16 +421,19 @@ function step(dt){
   if(rw)ground=Math.max(ground,rw.y);
   var floorY=ground+1.7;
   if(st.y<=floorY){
-    if(!st.onGround){
-      var hard=st.vs<-4.2||Math.abs(st.roll)>0.5||kt>95;
-      if(hard||(!rw&&kt>34)){
+    if(!st.onGround&&st.airT>1.2){
+      var hard=st.vs<-5.2||Math.abs(st.roll)>0.65||(kt>105&&st.vs<-2);
+      if(hard){
         st.crashed=true;st.y=floorY;st.speed=0;
-        showMsg(rw?'Aterrizaje demasiado duro 💥 Pulsa ↺ Pista':'Fuera de pista 💥 Pulsa ↺ Pista');
+        showMsg('Aterrizaje demasiado duro 💥 Pulsa ↺ Pista');
       }else{
-        st.onGround=true;st.y=floorY;st.vs=0;st.pitch=0;
+        st.onGround=true;st.y=floorY;st.vs=0;st.pitch=Math.min(st.pitch,0.08);
         showMsg(rw?'¡Buen aterrizaje! 🎉':'Toma en el campo, con cuidado');
       }
-    }else st.y=floorY;
+    }else{
+      st.y=floorY;
+      if(st.vs<0)st.vs=0;
+    }
   }
   if(st.y>2600)st.y=2600;
   prop.rotation.z+=dt*(4+st.throttle*46);
