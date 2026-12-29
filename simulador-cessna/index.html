@@ -25,7 +25,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#87b7dd;font-family:-a
 /* gases */
 #throttleZone{position:fixed;right:calc(env(safe-area-inset-right) + 22px);bottom:calc(env(safe-area-inset-bottom) + 18px);width:64px;height:196px;z-index:6;text-align:center}
 #throttleTrack{position:relative;width:22px;height:158px;margin:0 auto;border-radius:11px;background:linear-gradient(180deg,#e63946,#222 55%);border:2px solid rgba(255,255,255,.5)}
-#throttleKnob{position:absolute;left:50%;width:52px;height:30px;margin-left:-26px;border-radius:9px;background:linear-gradient(180deg,#f4f6f8,#9aa7b4);border:2px solid #33404d;box-shadow:0 5px 12px rgba(0,0,0,.45)}
+#throttleKnob{position:absolute;left:50%;width:60px;height:36px;margin-left:-30px;border-radius:9px;background:linear-gradient(180deg,#f4f6f8,#9aa7b4);border:2px solid #33404d;box-shadow:0 5px 12px rgba(0,0,0,.45)}
 #throttleZone .lab{font-size:11px;font-weight:800;letter-spacing:2px;margin-top:6px;text-shadow:0 1px 4px #000}
 /* flaps */
 #flaps{position:fixed;right:calc(env(safe-area-inset-right) + 104px);bottom:calc(env(safe-area-inset-bottom) + 18px);z-index:6;text-align:center}
@@ -299,7 +299,7 @@ function reset(){
   st={x:-300,y:runways[0].y+1.7,z:420,heading:Math.PI/2,pitch:0,roll:0,
       speed:0,vs:0,throttle:0,flaps:0,onGround:true,crashed:false};
   setThrottle(0);setFlaps(0);
-  showMsg('Gases a fondo y tira del mando a 55 kt');
+  showMsg('Gases a fondo y a 50 kt tira del mando hacia ti');
 }
 var msgEl=document.getElementById('msg'),msgT=0;
 function showMsg(t){msgEl.textContent=t;msgT=4;}
@@ -328,12 +328,14 @@ yokeZone.addEventListener('pointermove',function(e){if(e.pointerId===yokeId)yoke
 var track=document.getElementById('throttleTrack'),knob=document.getElementById('throttleKnob');
 function setThrottle(v){
   st.throttle=Math.max(0,Math.min(1,v));
-  knob.style.top=((1-st.throttle)*(158-30))+'px';
+  knob.style.top=((1-st.throttle)*(158-36))+'px';
 }
 var thrId=null;
 function thrMove(e){
   var r=track.getBoundingClientRect();
-  setThrottle(1-(e.clientY-r.top)/r.height);
+  var v=1-(e.clientY-r.top)/r.height;
+  if(v>0.92)v=1;if(v<0.08)v=0;
+  setThrottle(v);
 }
 track.addEventListener('pointerdown',function(e){e.preventDefault();thrId=e.pointerId;track.setPointerCapture(e.pointerId);thrMove(e);});
 track.addEventListener('pointermove',function(e){if(e.pointerId===thrId)thrMove(e);});
@@ -379,16 +381,16 @@ var KT=0.514; /* m/s por nudo */
 function step(dt){
   if(st.crashed)return;
   var flapLift=st.flaps*0.55,flapDrag=st.flaps*0.16;
-  var thrust=st.throttle*5.2;
-  var drag=0.00042*st.speed*st.speed+flapDrag*0.012*st.speed;
+  var thrust=st.throttle*7.6;
+  var drag=0.00030*st.speed*st.speed+flapDrag*0.010*st.speed+(st.onGround?0.55:0);
   var gravAlong=-9.81*Math.sin(st.pitch)*0.55;
-  st.speed=Math.max(0,st.speed+(thrust-drag+gravAlong)*dt*(st.onGround?0.75:1));
+  st.speed=Math.max(0,st.speed+(thrust-drag+gravAlong)*dt);
   if(st.onGround&&st.throttle<0.05)st.speed=Math.max(0,st.speed-3.2*dt);
   var kt=st.speed/KT;
-  var stallKt=48-flapLift;
-  var authority=Math.min(1,Math.max(0,(kt-22)/38));
+  var stallKt=44-flapLift;
+  var authority=Math.min(1,Math.max(0.12,(kt-14)/34));
   /* mando: abajo = morro arriba */
-  var targetPitch=st.onGround?Math.max(0,-yoke.y)*0.22*(kt>42?1:0.25):-yoke.y*0.42;
+  var targetPitch=st.onGround?Math.max(0,yoke.y)*0.20*(kt>38?1:0.2):yoke.y*0.40;
   st.pitch+=(targetPitch-st.pitch)*Math.min(1,dt*2.4*authority+ (st.onGround?dt*2:0));
   var targetRoll=yoke.x*0.95*authority;
   st.roll+=(targetRoll-st.roll)*Math.min(1,dt*2.8);
@@ -400,13 +402,13 @@ function step(dt){
   var liftOk=kt>stallKt;
   if(st.onGround){
     st.vs=0;
-    if(kt>52-flapLift&&st.pitch>0.06){
+    if(kt>47-flapLift&&st.pitch>0.05){
       st.onGround=false;showMsg('¡En el aire! Sube a 70-80 kt');
     }
   }else{
     var climb=Math.sin(st.pitch)*st.speed;
     if(!liftOk)climb-=(stallKt-kt)*0.22;
-    climb+=(st.throttle-0.55)*2.2-(st.flaps*0.045);
+    climb+=(st.throttle-0.5)*3.0-(st.flaps*0.05);
     st.vs+=(climb-st.vs)*Math.min(1,dt*1.6);
     if(kt<stallKt&&kt>10)showMsg('¡Pérdida! Baja el morro y gases');
   }
@@ -479,7 +481,7 @@ function render(dt){
   needle('nRpm',180+rpm/3000*250);
   document.getElementById('aiBall').style.transform='rotate('+(-st.roll*57.3)+'deg) translateY('+(st.pitch*46)+'px)';
   document.getElementById('cockpitYoke').style.transform='translate('+(yoke.x*20)+'px,'+(yoke.y*13)+'px) rotate('+(yoke.x*30)+'deg)';
-  if(msgT>0){msgT-=dt;if(msgT<=0)msgEl.textContent=st.onGround?'Rueda con el mando, gases para despegar':'Vuela la isla y aterriza en una pista';}
+  if(msgT>0){msgT-=dt;if(msgT<=0)msgEl.textContent=st.onGround?'Gases a fondo; a 50 kt tira del mando hacia ti':'Vuela la isla y aterriza en una pista';}
   renderer.render(scene,camera);
 }
 reset();
