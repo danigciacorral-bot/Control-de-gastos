@@ -778,6 +778,24 @@ function roofTex(){
     speckle(g,w,h,2500,['#7e4636','#a85f49','#65382c'],1,3);
   },{repeat:[3,2]});
 }
+/* colisiones: cilindros de obstáculo con rejilla espacial */
+var obstacles=[],obstacleGrid={};
+function addObstacle(x,z,r,top,label){
+  var o={x:x,z:z,r:r,top:top,label:label};
+  obstacles.push(o);
+  var key=Math.floor(x/80)+','+Math.floor(z/80);
+  (obstacleGrid[key]=obstacleGrid[key]||[]).push(o);
+}
+function obstacleHit(x,y,z){
+  var cx=Math.floor(x/80),cz=Math.floor(z/80);
+  for(var i=-1;i<=1;i++)for(var j=-1;j<=1;j++){
+    var cell=obstacleGrid[(cx+i)+','+(cz+j)];
+    if(!cell)continue;
+    for(var k=0;k<cell.length;k++){var o=cell[k];
+      if(y<o.top&&Math.hypot(x-o.x,z-o.z)<o.r+2.2)return o;}
+  }
+  return null;
+}
 var TOWN={x:560,z:720,ry:-0.18};
 function townToWorld(lx,lz){
   var c=Math.cos(TOWN.ry),s=Math.sin(TOWN.ry);
@@ -799,6 +817,7 @@ function townToWorld(lx,lz){
       var item={x:wp[0],y:h+hgt/2-0.8,z:wp[1],ry:ry,sx:wdt,sy:hgt,sz:dep,
         color:new THREE.Color().setHSL(0.09+rnd()*0.04,0.18,0.88+rnd()*0.12).getHex()};
       variants[(rnd()*4)|0].push(item);
+      addObstacle(wp[0],wp[1],Math.max(wdt,dep)/2,h+hgt+3.4,'una casa');
       roofs.push({x:wp[0],y:h+hgt-0.8+2.2,z:wp[1],ry:ry+Math.PI/4,
         sx:wdt*0.78,sy:4.4,sz:dep*0.78,color:roofColors[(rnd()*roofColors.length)|0]});
       if(rnd()<0.55)chimneys.push({x:wp[0]+(rnd()-0.5)*5,y:h+hgt+2.6,z:wp[1]+(rnd()-0.5)*5,ry:ry,s:1});
@@ -923,6 +942,7 @@ var treeCanopy=null;
     var item={x:x,y:h+(h>55?9.5:8.2)*s,z:z,s:s,ry:ry,
       color:new THREE.Color().setHSL(0.33+rnd()*0.05,0.32,0.24+rnd()*0.10).getHex()};
     if(h>55||rnd()<0.45)pines.push(item);else leafy.push(item);
+    addObstacle(x,z,2.6*s,item.y+6.5*s,'un árbol');
   }
   for(var i=0;i<220;i++){
     var ba=rnd()*Math.PI*2,br=150+rnd()*1300;
@@ -1110,6 +1130,12 @@ var mapAnims=[];
   })();
 })();
 
+[[1420,-820,9,62,'el faro'],[-950,-650,30,58,'el castillo'],
+ [620,-820,4,95,'un aerogenerador'],[720,-760,4,95,'un aerogenerador'],
+ [830,-700,4,95,'un aerogenerador'],[540,-700,4,95,'un aerogenerador'],
+ [430,1080,58,20,'el estadio'],[-350,-180,9,38,'el molino'],
+ [860,668,20,15,'el hangar'],[560,720,17,34,'la iglesia']
+].forEach(function(o){addObstacle(o[0],o[1],o[2],terrainH(o[0],o[1])+o[3],o[4]);});
 var plane=new THREE.Group();
 function fuselageTex(){
   return makeTex(512,512,function(g,w,h){
@@ -2013,6 +2039,10 @@ function stepPhysics(dt){
     var floorY=gh2.y+1.7;
     if(st.pos.y<=floorY+0.15&&st.vel.y<0.5)touchdown(gh2.y,gh2.rw,floorY);
     if(st.pos.y>2600){st.pos.y=2600;if(st.vel.y>0)st.vel.y=0;}
+  }
+  if(!st.crashed){
+    var hit=obstacleHit(st.pos.x,st.pos.y-1.2,st.pos.z);
+    if(hit)crash('choque contra '+hit.label,Math.max(terrainH(st.pos.x,st.pos.z),0.4)+1.7);
   }
   updateRpm(dt,tas);
   /* avisos */
