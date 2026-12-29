@@ -303,7 +303,7 @@ function reset(){
 }
 var msgEl=document.getElementById('msg'),msgT=0;
 function showMsg(t){msgEl.textContent=t;msgT=4;}
-var view='outside',camYaw=Math.PI,camPitch=0.32,camDist=26;
+var view='outside',camYaw=0,camPitch=0.32,camDist=26;
 var camPos=null,camLook=null;
 
 /* ---------- controles ---------- */
@@ -365,12 +365,20 @@ renderer.domElement.addEventListener('pointerdown',function(e){
 });
 renderer.domElement.addEventListener('pointermove',function(e){
   if(e.pointerId!==orbitId||view!=='outside')return;
-  camYaw-=(e.clientX-lastOX)*0.008;
+  camYaw+=(e.clientX-lastOX)*0.008;
   camPitch=Math.max(-0.15,Math.min(1.25,camPitch+(e.clientY-lastOY)*0.006));
   lastOX=e.clientX;lastOY=e.clientY;
 });
 ['pointerup','pointercancel'].forEach(function(ev){
   renderer.domElement.addEventListener(ev,function(e){if(e.pointerId===orbitId)orbitId=null;});
+});
+addEventListener('pointerdown',function lockLandscape(){
+  removeEventListener('pointerdown',lockLandscape);
+  try{
+    var el=document.documentElement;
+    if(el.requestFullscreen)el.requestFullscreen().catch(function(){});
+    if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(function(){});
+  }catch(e){}
 });
 addEventListener('resize',function(){
   camera.aspect=W()/H();camera.updateProjectionMatrix();
