@@ -22,12 +22,18 @@
   #overlay p{margin:0;opacity:.92;max-width:330px;line-height:1.5}
   #btn{border:0;border-radius:999px;padding:16px 34px;font-size:19px;font-weight:800;background:#ffb703;color:#1a1200;cursor:pointer}
   #btn:active{transform:scale(.97)}
+  #pauseBtn{position:fixed;top:calc(env(safe-area-inset-top) + 52px);right:16px;width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(10,20,40,.55);color:#fff;font-size:16px;font-weight:900;z-index:5}
+  #pauseMenu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(4,8,18,.82);color:#fff;text-align:center;padding:24px;z-index:6}
+  #pauseMenu h2{margin:0;letter-spacing:4px;font-family:ui-monospace,Menlo,monospace}
+  #pauseMenu button{min-width:250px;padding:14px 22px;border:0;border-radius:12px;background:#1d3557;color:#fff;font-size:17px;font-weight:700}
+  #pauseMenu button.main{background:#e63946}
   .hidden{display:none!important}
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
 <div id="hud"><span id="score">0</span><span id="lives">VIDAS ▮▮▮</span></div>
+<button id="pauseBtn" type="button" aria-label="Pausa">❚❚</button>
 <button id="fire" type="button" aria-label="Disparar">●</button>
 <div id="overlay">
   <h1>AVIÓN ARCADE</h1>
@@ -194,7 +200,7 @@
     explode(player.x,player.y,'#ffd60a',46);shake=14;
     if(score>best){best=score;localStorage.setItem('avion-best',String(best));}
     msg.textContent='Fin de la partida. Puntos: '+score+'. Récord: '+best+'.';
-    btn.textContent='Jugar otra vez';
+    btn.textContent='Reiniciar';
     overlay.classList.remove('hidden');
   }
   function hurt(){
@@ -239,7 +245,7 @@
       ctx.fill();
     });
 
-    if(tiltVec.x||tiltVec.y){
+    if(gyroOn&&(tiltVec.x||tiltVec.y)){
       player.tx=Math.max(26,Math.min(W-26,player.tx+tiltVec.x*395*dt));
       player.ty=Math.max(80,Math.min(H-46,player.ty+tiltVec.y*395*dt));
     }
@@ -420,6 +426,25 @@
     ctx.restore();
     requestAnimationFrame(frame);
   }
+  var pauseBtn=document.getElementById('pauseBtn'),pauseMenu=document.getElementById('pauseMenu');
+  var gyroToggle=document.getElementById('gyroToggle');
+  pauseBtn.addEventListener('click',function(){
+    if(!playing)return;
+    paused=true;pauseMenu.classList.remove('hidden');
+  });
+  document.getElementById('resumeBtn').addEventListener('click',function(){
+    paused=false;pauseMenu.classList.add('hidden');
+  });
+  gyroToggle.addEventListener('click',function(){
+    gyroOn=!gyroOn;
+    gyroToggle.textContent='Giroscopio: '+(gyroOn?'activado':'desactivado');
+    if(gyroOn)tiltBase=null;
+  });
+  document.getElementById('gyroReset').addEventListener('click',function(){
+    tiltBase=null;tiltVec={x:0,y:0};
+    this.textContent='Posición restablecida ✓';
+    var b=this;setTimeout(function(){b.textContent='Restablecer posición del giroscopio';},1400);
+  });
   btn.addEventListener('click',function(){
     tiltBase=null;
     if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){
@@ -432,5 +457,11 @@
   if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}
 })();
 </script>
+<div id="pauseMenu" class="hidden">
+  <h2>PAUSA</h2>
+  <button id="gyroToggle" type="button">Giroscopio: activado</button>
+  <button id="gyroReset" type="button">Restablecer posición del giroscopio</button>
+  <button id="resumeBtn" class="main" type="button">Seguir jugando</button>
+</div>
 </body>
 </html>
