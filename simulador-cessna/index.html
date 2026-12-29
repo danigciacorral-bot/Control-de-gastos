@@ -19,7 +19,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#87b7dd;font-family:-a
 #viewBtn{position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 12px);z-index:6;border:1px solid rgba(255,255,255,.35);background:rgba(5,15,30,.65);color:#fff;border-radius:12px;padding:10px 14px;font-size:15px;font-weight:800}
 #resetBtn{position:fixed;top:calc(env(safe-area-inset-top) + 8px);left:calc(env(safe-area-inset-left) + 12px);z-index:6;border:1px solid rgba(255,255,255,.35);background:rgba(5,15,30,.65);color:#fff;border-radius:12px;padding:10px 14px;font-size:15px;font-weight:800}
 /* mando tipo yoke */
-#yokeZone{position:fixed;left:calc(env(safe-area-inset-left) + 18px);bottom:calc(env(safe-area-inset-bottom) + 16px);width:168px;height:150px;z-index:6}
+#yokeZone{position:fixed;left:calc(env(safe-area-inset-left) + 18px);bottom:calc(env(safe-area-inset-bottom) + 16px);width:228px;height:196px;z-index:6}
 #yoke{position:absolute;left:50%;top:50%;width:128px;height:104px;margin:-52px 0 0 -64px;filter:drop-shadow(0 8px 14px rgba(0,0,0,.45))}
 #yokeLabel{position:absolute;left:0;right:0;bottom:-4px;text-align:center;font-size:11px;font-weight:800;letter-spacing:2px;text-shadow:0 1px 4px #000}
 /* gases */
@@ -327,7 +327,7 @@ function yokeMove(e){
   var dy=(e.clientY-(r.top+r.height/2))/(r.height/2);
   yoke.x=Math.max(-1,Math.min(1,dx));
   yoke.y=Math.max(-1,Math.min(1,dy));
-  yokeEl.style.transform='translate('+(yoke.x*22)+'px,'+(yoke.y*16)+'px) rotate('+(yoke.x*32)+'deg)';
+  yokeEl.style.transform='translate('+(yoke.x*42)+'px,'+(yoke.y*30)+'px) rotate('+(yoke.x*38)+'deg)';
 }
 yokeZone.addEventListener('pointerdown',function(e){e.preventDefault();yokeId=e.pointerId;yokeZone.setPointerCapture(e.pointerId);yokeMove(e);});
 yokeZone.addEventListener('pointermove',function(e){if(e.pointerId===yokeId)yokeMove(e);});
