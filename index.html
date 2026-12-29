@@ -1143,11 +1143,13 @@
     if(recognizing) return;
     var rec = new SR();
     rec.lang = "es-ES";
+    rec.continuous = false;
     rec.interimResults = false;
     rec.maxAlternatives = 1;
     recognizing = true;
     voiceBtn.textContent = "🎤 Escuchando… di el gasto";
     rec.onresult = function(ev){
+      try{ rec.stop(); }catch(e){}
       var said = ev.results[0][0].transcript.trim();
       var amount = parseVoiceAmount(said);
       if(!(amount > 0)){
