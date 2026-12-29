@@ -1084,7 +1084,7 @@ var windshield=box(0.92,0.62,0.06,glass,0,0.66,-1.48,true);windshield.rotation.x
 var surf={};
 function surface(w,chord,mat,x,y,z){
   var pivot=new THREE.Group();pivot.position.set(x,y,z);
-  var m=new THREE.Mesh(new THREE.BoxGeometry(w,0.045,chord),mat);
+  var m=new THREE.Mesh(new THREE.BoxGeometry(w,0.09,chord),mat);
   m.position.z=chord/2;m.castShadow=true;pivot.add(m);
   plane.add(pivot);return pivot;
 }
@@ -1118,18 +1118,19 @@ var wheelRefs=[],noseWheelPivot=null;
   hub.rotation.z=Math.PI/2;wheelPivot.add(hub);
   cockpitHide.push(hub);
 });
-surf.aileronL=surface(1.65,0.34,plainWhite,-3.95,1.26,0.06);
-surf.aileronR=surface(1.65,0.34,plainWhite,3.95,1.26,0.06);
-surf.flapL=surface(1.55,0.38,plainWhite,-1.55,1.22,0.04);
-surf.flapR=surface(1.55,0.38,plainWhite,1.55,1.22,0.04);
+surf.aileronL=surface(1.65,0.34,plainWhite,-3.95,1.32,0.02);
+surf.aileronR=surface(1.65,0.34,plainWhite,3.95,1.32,0.02);
+surf.flapL=surface(1.55,0.38,plainWhite,-1.55,1.21,0.02);
+surf.flapR=surface(1.55,0.38,plainWhite,1.55,1.21,0.02);
 box(3.4,0.09,0.66,wingMat,0,0.48,3.02);
 surf.elevator=surface(3.25,0.42,plainWhite,0,0.48,3.33);
-var fin=new THREE.Mesh(new THREE.SphereGeometry(0.5,20,16),blue);
-fin.scale.set(0.12,1.55,0.78);fin.position.set(0,1.08,2.95);fin.rotation.x=0.16;fin.castShadow=true;plane.add(fin);
-box(0.12,0.5,0.45,plainWhite,0,1.62,3.08);
+var fin=new THREE.Mesh(new THREE.SphereGeometry(0.5,24,18),plainWhite);
+fin.scale.set(0.11,1.30,0.72);fin.position.set(0,1.02,2.98);fin.rotation.x=0.22;fin.castShadow=true;plane.add(fin);
+var dorsal=box(0.07,0.34,1.15,plainWhite,0,0.62,2.35);dorsal.rotation.x=0.28;
+box(0.12,0.34,0.42,blue,0,1.58,3.12);
 surf.rudder=(function(){
   var pivot=new THREE.Group();pivot.position.set(0,1.02,3.30);
-  var m=new THREE.Mesh(new THREE.BoxGeometry(0.07,1.35,0.55),blue);
+  var m=new THREE.Mesh(new THREE.BoxGeometry(0.07,1.22,0.52),plainWhite);
   m.position.set(0,0.12,0.28);m.castShadow=true;pivot.add(m);
   plane.add(pivot);return pivot;
 })();
