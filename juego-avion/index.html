@@ -22,8 +22,8 @@
   #overlay p{margin:0;opacity:.92;max-width:330px;line-height:1.5}
   #btn{border:0;border-radius:999px;padding:16px 34px;font-size:19px;font-weight:800;background:#ffb703;color:#1a1200;cursor:pointer}
   #btn:active{transform:scale(.97)}
-  #joy{position:fixed;right:20px;bottom:calc(env(safe-area-inset-bottom) + 20px);width:112px;height:112px;border-radius:50%;background:rgba(255,255,255,.10);border:2px solid rgba(255,255,255,.35);touch-action:none}
-  #stick{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffffff,#9db8d6 55%,#4a6b94);box-shadow:0 5px 16px rgba(0,0,0,.5)}
+  #joy{position:fixed;right:20px;bottom:calc(env(safe-area-inset-bottom) + 20px);width:142px;height:142px;border-radius:50%;background:rgba(255,255,255,.10);border:2px solid rgba(255,255,255,.35);touch-action:none}
+  #stick{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffffff,#9db8d6 55%,#4a6b94);box-shadow:0 5px 16px rgba(0,0,0,.5)}
   .hidden{display:none!important}
 </style>
 </head>
@@ -116,10 +116,11 @@
   function joyMove(e){
     var r=joy.getBoundingClientRect();
     var dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
-    var d=Math.hypot(dx,dy),max=36;
+    var d=Math.hypot(dx,dy),max=44;
     if(d>max){dx=dx/d*max;dy=dy/d*max;}
     stick.style.transform='translate('+dx+'px,'+dy+'px)';
-    joyVec={x:dx/max,y:dy/max};
+    var mag=Math.min(1,d/max);var curve=mag<0.14?0:(mag-0.14)/0.86;curve=curve*curve;
+    joyVec=d>0?{x:dx/(d||1)*curve,y:dy/(d||1)*curve}:{x:0,y:0};
   }
   joy.addEventListener('pointerdown',function(e){e.preventDefault();joyId=e.pointerId;joy.setPointerCapture(e.pointerId);joyMove(e);});
   joy.addEventListener('pointermove',function(e){if(e.pointerId===joyId)joyMove(e);});
@@ -253,8 +254,8 @@
     });
 
     if(joyVec.x||joyVec.y){
-      player.tx=Math.max(26,Math.min(W-26,player.tx+joyVec.x*430*dt));
-      player.ty=Math.max(80,Math.min(H-46,player.ty+joyVec.y*430*dt));
+      player.tx=Math.max(26,Math.min(W-26,player.tx+joyVec.x*265*dt));
+      player.ty=Math.max(80,Math.min(H-46,player.ty+joyVec.y*265*dt));
     }
     /* movimiento suave con inclinación tipo 3D */
     var px=player.x;
