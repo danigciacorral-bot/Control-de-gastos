@@ -15,15 +15,13 @@
   html,body{margin:0;height:100%;overflow:hidden;background:#0b1e3a;font-family:-apple-system,system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
   #game{position:fixed;inset:0;width:100%;height:100%;display:block}
   #hud{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:14px;right:14px;display:flex;justify-content:space-between;font-weight:700;font-size:18px;text-shadow:0 1px 4px rgba(0,0,0,.6);pointer-events:none}
-  #fire{position:fixed;left:20px;bottom:calc(env(safe-area-inset-bottom) + 22px);width:64px;height:64px;border:0;border-radius:50%;background:radial-gradient(circle,#ff5964 0 34%,#c1121f 36% 68%,#780000 70%);color:transparent;font-size:0;box-shadow:0 7px 20px rgba(0,0,0,.5),inset 0 0 0 3px rgba(255,255,255,.35)}
+  #fire{position:fixed;right:20px;bottom:calc(env(safe-area-inset-bottom) + 22px);width:64px;height:64px;border:0;border-radius:50%;background:radial-gradient(circle,#ff5964 0 34%,#c1121f 36% 68%,#780000 70%);color:transparent;font-size:0;box-shadow:0 7px 20px rgba(0,0,0,.5),inset 0 0 0 3px rgba(255,255,255,.35)}
   #fire.on{filter:brightness(1.25);transform:scale(.94)}
   #overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(4,12,28,.55);text-align:center;padding:24px;z-index:3}
   #overlay h1{margin:0;font-size:24px}
   #overlay p{margin:0;opacity:.92;max-width:330px;line-height:1.5}
   #btn{border:0;border-radius:999px;padding:16px 34px;font-size:19px;font-weight:800;background:#ffb703;color:#1a1200;cursor:pointer}
   #btn:active{transform:scale(.97)}
-  #joy{position:fixed;right:20px;bottom:calc(env(safe-area-inset-bottom) + 20px);width:142px;height:142px;border-radius:50%;background:rgba(255,255,255,.10);border:2px solid rgba(255,255,255,.35);touch-action:none}
-  #stick{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffffff,#9db8d6 55%,#4a6b94);box-shadow:0 5px 16px rgba(0,0,0,.5)}
   .hidden{display:none!important}
 </style>
 </head>
@@ -31,10 +29,9 @@
 <canvas id="game"></canvas>
 <div id="hud"><span id="score">0</span><span id="lives">❤️❤️❤️</span></div>
 <button id="fire" type="button" aria-label="Disparar">●</button>
-<div id="joy" aria-label="Joystick"><div id="stick"></div></div>
 <div id="overlay">
   <h1>✈️ Avión arcade</h1>
-  <p id="msg">Mueve el avión con el dedo y mantén pulsado el botón rojo para disparar. Recoge power-ups: 🔫 arma, 🛡️ escudo, ❤️ vida y ⭐ puntos.</p>
+  <p id="msg">Inclina el teléfono para pilotar —o arrastra el dedo— y mantén pulsado el botón rojo para disparar. Recoge power-ups: 🔫 arma, 🛡️ escudo, ❤️ vida y ⭐ puntos.</p>
   <button id="btn" type="button">Jugar</button>
 </div>
 <script>
@@ -111,24 +108,13 @@
   ['pointerup','pointercancel','pointerleave'].forEach(function(ev){
     fireBtn.addEventListener(ev,function(){setFire(false);});
   });
-  var joy=document.getElementById('joy'),stick=document.getElementById('stick');
-  var joyId=null,joyVec={x:0,y:0};
-  function joyMove(e){
-    var r=joy.getBoundingClientRect();
-    var dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
-    var d=Math.hypot(dx,dy),max=44;
-    if(d>max){dx=dx/d*max;dy=dy/d*max;}
-    stick.style.transform='translate('+dx+'px,'+dy+'px)';
-    var mag=Math.min(1,d/max);var curve=mag<0.14?0:(mag-0.14)/0.86;curve=curve*curve;
-    joyVec=d>0?{x:dx/(d||1)*curve,y:dy/(d||1)*curve}:{x:0,y:0};
-  }
-  joy.addEventListener('pointerdown',function(e){e.preventDefault();joyId=e.pointerId;joy.setPointerCapture(e.pointerId);joyMove(e);});
-  joy.addEventListener('pointermove',function(e){if(e.pointerId===joyId)joyMove(e);});
-  ['pointerup','pointercancel'].forEach(function(ev){
-    joy.addEventListener(ev,function(e){
-      if(e.pointerId!==joyId)return;
-      joyId=null;joyVec={x:0,y:0};stick.style.transform='';
-    });
+  var tiltVec={x:0,y:0},tiltBase=null;
+  window.addEventListener('deviceorientation',function(e){
+    if(e.gamma==null||e.beta==null)return;
+    if(!tiltBase)tiltBase={gamma:e.gamma,beta:e.beta};
+    var dx=(e.gamma-tiltBase.gamma)/22,dy=(e.beta-tiltBase.beta)/22;
+    var dead=function(v){return Math.abs(v)<0.08?0:Math.max(-1,Math.min(1,v));};
+    tiltVec={x:dead(dx),y:dead(dy)};
   });
   window.addEventListener('keydown',function(e){
     if(e.code==='Space'){setFire(true);e.preventDefault();}
@@ -253,9 +239,9 @@
       ctx.fill();
     });
 
-    if(joyVec.x||joyVec.y){
-      player.tx=Math.max(26,Math.min(W-26,player.tx+joyVec.x*265*dt));
-      player.ty=Math.max(80,Math.min(H-46,player.ty+joyVec.y*265*dt));
+    if(tiltVec.x||tiltVec.y){
+      player.tx=Math.max(26,Math.min(W-26,player.tx+tiltVec.x*330*dt));
+      player.ty=Math.max(80,Math.min(H-46,player.ty+tiltVec.y*330*dt));
     }
     /* movimiento suave con inclinación tipo 3D */
     var px=player.x;
@@ -409,6 +395,10 @@
     requestAnimationFrame(frame);
   }
   btn.addEventListener('click',function(){
+    tiltBase=null;
+    if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){
+      DeviceOrientationEvent.requestPermission().catch(function(){});
+    }
     reset();playing=true;overlay.classList.add('hidden');
     requestAnimationFrame(frame);
   });
